@@ -11,9 +11,11 @@ export const SIZES = { S: 0.55, M: 1, L: 1.7, XL: 2.6 };
 export const BRUSHES = { crayon: 'crayon', marker: 'marker', glow: 'glow', rainbow: 'rainbow' };
 
 export const STICKERS = [
+  // laidoodle brand first: the laipaizhao! lockup (built from the fonts at start-up, see buildBrandSticker) and the logos
+  { id: 'w-laipaizhao', word: 'laipaizhao!', font: 'Varesco', color: COBALT },
+  ...['logo-mark', 'logo-mark-paper', 'logo-lockup', 'logo-wordmark'].map(n => ({ id: n, src: `assets/stickers/${n}.png` })),
   ...['figure-hello', 'figure-yay', 'figure-doodling', 'figure-coffee', 'figure-new-idea', 'figure-chatting',
     'heart', 'star', 'sparkle', 'arrow', 'circle-it', 'squiggle', 'dots-cluster', 'motion'].map(n => ({ id: n, src: `assets/stickers/${n}.png` })),
-  { id: 'w-laipaizhao', word: 'laipaizhao!', font: 'Varesco', color: COBALT },
   { id: 'w-wah', word: 'wah!!', font: 'Cheesay', color: PINK },
   { id: 'w-so-cute', word: 'so cute', font: 'Cheesay', color: PINK },
   { id: 'w-bff', word: 'bffs', font: 'Varesco', color: TANGERINE },
@@ -26,6 +28,30 @@ export function stickerImage(id) {
   return images.get(id);
 }
 STICKERS.forEach(s => stickerImage(s.id)); // preload
+
+// "laipaizhao!" over the laidoodle mark + "by laidoodle", drawn once the brand fonts are in,
+// then used like any picture sticker (and shown in the drawer)
+export async function buildBrandSticker() {
+  try { await Promise.all(['160px Varesco', '160px Cheesay'].map(f => document.fonts.load(f))); } catch { /* system font fallback */ }
+  const mark = stickerImage('logo-mark');
+  if (!mark.complete) await new Promise(r => { mark.addEventListener('load', r, { once: true }); mark.addEventListener('error', r, { once: true }); });
+  const c = document.createElement('canvas'), x = c.getContext('2d'), F = 160, SF = F * 0.42, pad = F * 0.14;
+  x.font = `${F}px Varesco`; const ww = x.measureText('laipaizhao').width;
+  x.font = `${F}px Cheesay`; const bw = x.measureText('!').width;
+  x.font = `${SF}px Cheesay`; const sw = x.measureText('by laidoodle').width;
+  const mh = SF * 1.7, mw = mark.naturalWidth ? mh * mark.naturalWidth / mark.naturalHeight : 0, gap = SF * 0.25;
+  const W = Math.ceil(Math.max(ww + bw + F * 0.05, mw + gap + sw) + pad * 2), base = pad + F * 0.82, ry = base + F * 0.3;
+  c.width = W; c.height = Math.ceil(ry + mh + pad);
+  const line = (t, font, color, tx, ty, lw) => { x.font = font; x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = PAPER; x.strokeText(t, tx, ty); x.fillStyle = color; x.fillText(t, tx, ty); };
+  const left = (W - (ww + bw + F * 0.05)) / 2;
+  line('laipaizhao', `${F}px Varesco`, COBALT, left, base, F * 0.16);
+  line('!', `${F}px Cheesay`, PINK, left + ww + F * 0.05, base, F * 0.16);
+  const rx = W - pad - (mw + gap + sw);
+  if (mw) { x.save(); x.shadowColor = PAPER; x.shadowBlur = SF * 0.3; for (let i = 0; i < 3; i++) x.drawImage(mark, rx, ry, mw, mh); x.restore(); }
+  line('by laidoodle', `${SF}px Cheesay`, PINK, rx + mw + gap, ry + mh * 0.68, SF * 0.22);
+  const s = STICKERS.find(q => q.id === 'w-laipaizhao'); s.src = c.toDataURL('image/png'); delete s.word;
+  const im = new Image(); im.src = s.src; try { await im.decode(); } catch {} images.set(s.id, im);
+}
 
 const BASE_R = 10 / 800;          // crayon radius at size M, as a fraction of screen height
 export const STICKER_BASE = 0.16;  // sticker height at size M, as a fraction of screen height

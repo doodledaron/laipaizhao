@@ -1,7 +1,7 @@
 // laipaizhao! — wires the camera, players, drawing board, controls, photos and sharing together.
 
 import { cfg, onConfig, saveConfig } from './config.js';
-import { Board, drawItem, SIZES, STICKER_BASE, stickerImage, STICKERS, COBALT, PINK, PAPER, SCRAP } from './board.js';
+import { Board, drawItem, SIZES, STICKER_BASE, stickerImage, STICKERS, COBALT, PINK, PAPER, SCRAP, buildBrandSticker } from './board.js';
 import { Tracker, classify } from './tracker.js';
 import { Players, feedHand, ageHand, resetHand } from './players.js';
 import * as UI from './ui.js';
@@ -498,6 +498,7 @@ onConfig(() => { applyView(); if (tracker.status === 'ready') tracker.ensureSlot
 
 // ---------- host ----------
 $('#slide').addEventListener('click', () => host.openGallery());
+UI.onAct('gallery', () => host.openGallery());
 const host = setupHost({
   cameras: () => tracker.cameras(), switchCamera, togglePause, toggleScene, openMenu, clear: () => UI.press($('#clear')),
   endPlayers: () => players.clearAll(), event: () => state.event, say: UI.say, photoDeleted,
@@ -538,6 +539,7 @@ addEventListener('keydown', e => {
 // ---------- boot ----------
 async function boot() {
   resize(); UI.renderStickers(); applyView();
+  buildBrandSticker().then(() => { UI.renderStickers(); board.redraw(); });
   state.event = (await kvGet('event')) || today();
   if (!state.event.startsWith(today())) { state.event = today(); kvSet('event', state.event); }
   state.photosThisEvent = (await allPhotos()).filter(p => p.event === state.event).length;

@@ -1,6 +1,6 @@
 // Offline cache: everything the booth needs is stored on first load. Files come from the local
 // server when it is running (so updates show at once) and from this cache when it is not.
-const CACHE = 'laipaizhao-v10';
+const CACHE = 'laipaizhao-v11';
 const CORE = [
   './', 'index.html', 'css/app.css', 'visuals/index.html',
   'src/main.js', 'src/config.js', 'src/store.js', 'src/board.js', 'src/tracker.js', 'src/players.js', 'src/ui.js',
@@ -10,7 +10,7 @@ const CORE = [
   'models/pose_landmarker_full.task', 'models/gesture_recognizer.task',
   'models/upscaler-x2/model.json', 'models/upscaler-x2/group1-shard1of1.bin',
   'assets/fonts/varesco.woff2', 'assets/fonts/cheesay-bold.woff2',
-  ...['figure-hello', 'figure-yay', 'figure-doodling', 'figure-coffee', 'figure-new-idea', 'figure-chatting', 'heart', 'star',
+  ...['logo-mark', 'logo-mark-paper', 'logo-lockup', 'logo-wordmark', 'figure-hello', 'figure-yay', 'figure-doodling', 'figure-coffee', 'figure-new-idea', 'figure-chatting', 'heart', 'star',
     'sparkle', 'arrow', 'circle-it', 'squiggle', 'dots-cluster', 'motion'].map(n => `assets/stickers/${n}.png`),
 ];
 self.addEventListener('install', e => {

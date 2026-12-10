@@ -26,7 +26,7 @@ Controls sit on the screen edges so the middle is only for drawing: **brushes** 
 **undo** and **clear all** (right; clear needs a 1.5 s hold and can be undone for 6 s), **photo strip** and
 **snap** (bottom). Hover a photo in the strip to see it big with its QR code.
 
-**Gallery:** click the photo slideshow in the corner of the idle screen, or press `G`. Click photos to select them
+**Gallery:** click the **🖼️ gallery** tab (top right), the photo slideshow on the idle screen, or press `G`. Click photos to select them
 (or *select all*), then **share / AirDrop**, **save** or **delete**. Double-click a photo to see it big.
 
 ## Two scenes: booth and visuals

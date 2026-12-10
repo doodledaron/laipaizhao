@@ -188,3 +188,5 @@ body.menu #menu { display: flex; }
 #menu .card kbd { font: 600 1.8vh system-ui, sans-serif; border: 1.5px solid currentColor; padding: .2vh .8vh; margin-top: .6vh; }
 #menu .tip { margin: 0; font: 1.9vh system-ui, sans-serif; opacity: .7; }
 #slide:hover { transform: rotate(1deg) scale(1.04); transition: transform .2s; }
+#gallery-tab { top: 1.8vh; right: 1.4vw; transform: rotate(1.5deg); cursor: pointer; }
+#menu h1 small img { height: 4.4vh; vertical-align: middle; margin-right: .4vh; }

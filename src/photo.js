@@ -2,7 +2,7 @@
 // add the subtle laipaizhao! frame, and (optionally) swap in an AI-upscaled camera image.
 
 import { cfg } from './config.js';
-import { COBALT, PINK, PAPER } from './board.js';
+import { COBALT, PINK, PAPER, stickerImage } from './board.js';
 
 export const SCALE = 2;
 
@@ -55,7 +55,9 @@ export function drawFrame(x, w, h, style = cfg.photos.frame) {
   x.font = `${fs}px Varesco`; const ww = x.measureText('laipaizhao').width;
   x.font = `${fs}px Cheesay`; const bw = x.measureText('!').width;
   x.font = `${fs * 0.42}px Cheesay`; const sw = x.measureText(sub).width;
-  const tw = Math.max(ww + bw, sw) + fs * 0.9, th = fs * 1.85, tx = w - t * 1.6 - tw, ty = h - t * 1.6 - th;
+  const mark = stickerImage('logo-mark'), mOk = mark && mark.complete && mark.naturalWidth;
+  const th = fs * 1.85, mh = th * 0.72, mw = mOk ? mh * mark.naturalWidth / mark.naturalHeight : 0, mgap = mOk ? fs * 0.3 : 0;
+  const tw = Math.max(ww + bw, sw) + mw + mgap + fs * 0.9, tx = w - t * 1.6 - tw, ty = h - t * 1.6 - th;
   x.translate(tx + tw / 2, ty + th / 2); x.rotate(-0.025);
   x.fillStyle = PAPER; x.beginPath();
   const j = rng(7);
@@ -64,10 +66,11 @@ export function drawFrame(x, w, h, style = cfg.photos.frame) {
   for (let i = 1; i <= 10; i++) x.lineTo(tw / 2 - tw * i / 10, th / 2 + (j() - 0.5) * fs * 0.12);
   x.closePath(); x.fill();
   x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-  const left = -(ww + bw) / 2;
+  const shift = (mw + mgap) / 2, left = -(ww + bw) / 2 + shift;
+  if (mOk) x.drawImage(mark, -tw / 2 + fs * 0.45, -mh / 2, mw, mh);
   x.font = `${fs}px Varesco`; x.fillStyle = COBALT; x.fillText('laipaizhao', left, fs * 0.15);
   x.font = `${fs}px Cheesay`; x.fillStyle = PINK; x.fillText('!', left + ww + fs * 0.04, fs * 0.15);
-  x.font = `${fs * 0.42}px Cheesay`; x.fillStyle = COBALT; x.textAlign = 'center'; x.fillText(sub, 0, fs * 0.68);
+  x.font = `${fs * 0.42}px Cheesay`; x.fillStyle = COBALT; x.textAlign = 'center'; x.fillText(sub, shift, fs * 0.68);
   x.restore();
 }
 
