@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>laidoodle · air doodle (projector)</title>
+<style>
+  @font-face { font-family: "Varesco"; src: url("../assets/fonts/varesco.woff2") format("woff2"); }
+  @font-face { font-family: "Cheesay"; src: url("../assets/fonts/cheesay-bold.woff2") format("woff2"); size-adjust: 140%; }
+  :root { --paper: #F7EFDF; --scrap: #ECE0C8; --cobalt: #1F35B3; --pink: #E4566A;
+    --torn: polygon(0 10%, 8% 2%, 20% 9%, 33% 1%, 47% 8%, 60% 0, 74% 7%, 88% 1%, 100% 9%, 98% 50%, 100% 92%, 86% 99%, 72% 93%, 58% 100%, 44% 94%, 30% 100%, 16% 93%, 4% 99%, 0 90%, 2% 50%); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--cobalt); font-family: system-ui, sans-serif; cursor: crosshair; }
+  #video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  #tint { position: fixed; inset: 0; background: rgba(247,239,223,.18); pointer-events: none; }
+  body.paper #video, body.paper #tint { display: none; }
+  canvas.full { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #ink { transition: opacity .45s; }
+  header { position: fixed; top: 2vh; left: 1.6vw; pointer-events: none; }
+  h1 { margin: 0; display: inline-block; font: 400 4.2vh/1 "Varesco", sans-serif; padding: 1vh 1.6vh 1.2vh; background: var(--paper); transform: rotate(-2deg); clip-path: var(--torn); }
+  h1 span { color: var(--pink); }
+  .legend { margin-top: 1vh; display: flex; flex-direction: column; align-items: flex-start; gap: .7vh; }
+  .legend b { font: 2.1vh/1 "Cheesay", cursive; font-weight: 400; padding: .7vh 1.2vh .9vh; background: var(--paper); }
+  #status { position: fixed; right: 1.6vw; top: 2.2vh; font: 3vh "Cheesay", cursive; padding: .8vh 1.6vh 1vh; background: var(--paper); transform: rotate(2deg); pointer-events: none; }
+  #start { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-2deg); font: 700 3vh system-ui, sans-serif; color: var(--paper); background: var(--cobalt);
+    border: 0; padding: 2vh 4vh 2.3vh; cursor: pointer; clip-path: var(--torn); z-index: 5; }
+  #attract { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: rgba(247,239,223,.82); pointer-events: none; }
+  #attract.on { display: flex; }
+  #attract h2 { margin: 0; font: 400 9vh/1 "Varesco", sans-serif; transform: rotate(-2deg); }
+  #attract h2 span { color: var(--pink); }
+  #attract .cards { display: flex; gap: 2.4vh; flex-wrap: wrap; justify-content: center; max-width: 92vw; }
+  #attract .card { background: var(--scrap); padding: 2vh 2.4vh 2.2vh; text-align: center; clip-path: var(--torn); min-width: 17vh; }
+  #attract .card:nth-child(odd) { transform: rotate(-2deg); } #attract .card:nth-child(even) { transform: rotate(1.5deg); }
+  #attract .card i { display: block; font-style: normal; font-size: 7vh; line-height: 1.1; }
+  #attract .card b { display: block; font: 2.6vh/1.1 "Cheesay", cursive; font-weight: 400; margin-top: 1vh; }
+  #attract .wave { font-size: 10vh; animation: wave 1s ease-in-out infinite alternate; transform-origin: 70% 80%; }
+  @keyframes wave { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+  #count { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 400 34vh/1 "Varesco", sans-serif; color: var(--paper);
+    text-shadow: .8vh .8vh 0 var(--pink); pointer-events: none; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  #shot { position: fixed; inset: 0; background: rgba(31,53,179,.6); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 2vh; }
+  #shot.on { display: flex; }
+  #shot img { max-width: 78vw; max-height: 70vh; transform: rotate(-2deg); box-shadow: .5vh .8vh 0 rgba(0,0,0,.25); }
+  #shot p { margin: 0; font: 3vh "Cheesay", cursive; color: var(--paper); }
+  #shot .row { display: flex; gap: 1.6vh; }
+  #shot a, #shot button { font: 700 2.4vh system-ui, sans-serif; color: var(--paper); background: var(--cobalt); border: 0; padding: 1.5vh 2.8vh 1.7vh; cursor: pointer; text-decoration: none; clip-path: var(--torn); }
+  #shot a { background: var(--pink); }
+  #debug { position: fixed; left: 1vw; bottom: 1vh; font: 12px ui-monospace, monospace; color: var(--paper); background: rgba(31,53,179,.85); padding: 6px 8px; display: none; white-space: pre; }
+  body.debug #debug { display: block; }
+  #keys { position: fixed; left: 1.6vw; bottom: 1.2vh; font: 12px system-ui, sans-serif; color: rgba(31,53,179,.55); pointer-events: none; }
+</style>
+</head>
+<body>
+<video id="video" playsinline muted></video>
+<div id="tint"></div>
+<canvas id="ink" class="full"></canvas>
+<canvas id="ui" class="full"></canvas>
+
+<header>
+  <h1>air <span>doodle</span></h1>
+  <div class="legend">
+    <b>☝ point to draw</b>
+    <b>✊ fist to erase</b>
+    <b>✋ hover a crayon to swap colour</b>
+    <b>🙌 both palms above ur head · clear all</b>
+    <b>👍 hold a thumbs up (or hover 📷) · pic!</b>
+  </div>
+</header>
+<div id="status">✎</div>
+<button id="start">turn on camera ✋</button>
+
+<div id="attract">
+  <div class="wave">👋</div>
+  <h2>raise ur hand to <span>doodle</span></h2>
+  <div class="cards">
+    <div class="card"><i>☝</i><b>point to draw</b></div>
+    <div class="card"><i>✊</i><b>fist to erase</b></div>
+    <div class="card"><i>✋</i><b>hover a crayon</b></div>
+    <div class="card"><i>🙌</i><b>both palms up high · clear</b></div>
+    <div class="card"><i>👍</i><b>thumbs up · pic</b></div>
+  </div>
+</div>
+
+<div id="count"></div>
+<div id="flash"></div>
+<div id="shot"><img id="shot-img" alt="your air doodle"><p>saved ✓ · ✋ hold an open palm to keep doodling</p><div class="row"><a id="save" download>save again ↓</a><button id="again">keep doodling</button></div></div>
+<div id="debug"></div>
+<div id="keys">keys: c clear · p pic · v camera/paper view · r reach on/off · [ ] reach size · n next camera · d debug</div>
+
+<script type="module">
+const COBALT = '#1F35B3', PINK = '#E4566A', PAPER = '#F7EFDF', SCRAP = '#ECE0C8';
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const video = document.getElementById('video');
+const ink = document.getElementById('ink'), ui = document.getElementById('ui');
+const ictx = ink.getContext('2d'), uctx = ui.getContext('2d');
+const statusEl = document.getElementById('status'), attractEl = document.getElementById('attract'), debugEl = document.getElementById('debug');
+let W, H, S, DPR = Math.min(2, devicePixelRatio || 1);
+
+// ---------- tuning (all in one place) ----------
+const T = {
+  stableFrames: 4,      // a gesture must be seen this many frames in a row before it counts
+  lostGrace: 250,       // ms a hand can vanish before its stroke ends
+  hoverPick: 600,       // ms of open palm over a crayon to pick it up
+  thumbHold: 1000,      // ms of thumbs up to take a pic
+  clearHold: 2000,      // ms of both palms to clear all
+  closeHold: 1000,      // ms of open palm to close the photo
+  shotAuto: 12000,      // the photo closes itself after this
+  idleAttract: 3000,    // nobody seen for this long → "raise ur hand"
+  idleReset: 60000,     // nobody seen for this long → wipe the drawing
+  reach: 3.0,           // the arm's-reach box is this many shoulder-widths wide ([ and ] change it)
+};
+
+// ---------- crayon tray ----------
+const crayons = [
+  { name: 'cobalt', color: COBALT },
+  { name: 'pink', color: PINK },
+  { name: 'paper', color: PAPER },
+];
+const tray = { x: 0, y: 0, w: 0, h: 0 };
+const camBtn = { x: 0, y: 0, r: 0, t: 0 }; // 📷: hover any hand on it for 1s (or click)
+function layout() {
+  S = Math.min(W / 1280, H / 800);
+  tray.w = Math.min(W - 40, 560 * S); tray.h = 120 * S;
+  tray.x = (W - tray.w) / 2; tray.y = H - tray.h - 16 * S;
+  camBtn.r = 52 * S; camBtn.x = W - camBtn.r - 30 * S; camBtn.y = H - camBtn.r - 30 * S;
+  crayons.forEach((c, i) => { c.slotX = tray.x + tray.w * (i + 0.5) / crayons.length; c.slotY = tray.y + tray.h / 2 + 8 * S; });
+}
+function resize() {
+  const old = document.createElement('canvas'); old.width = ink.width; old.height = ink.height;
+  if (ink.width) old.getContext('2d').drawImage(ink, 0, 0);
+  W = innerWidth; H = innerHeight;
+  for (const c of [ink, ui]) { c.width = W * DPR; c.height = H * DPR; c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0); }
+  ictx.drawImage(old, 0, 0, old.width / DPR, old.height / DPR);
+  layout();
+}
+addEventListener('resize', resize); resize();
+
+function drawCrayon(ctx, color, x, y, angle, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(s, s);
+  ctx.lineWidth = 2.5; ctx.strokeStyle = COBALT; ctx.lineJoin = 'round';
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(38, 0); ctx.lineTo(24, -10); ctx.lineTo(-38, -10); ctx.lineTo(-38, 10); ctx.lineTo(24, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = SCRAP; ctx.fillRect(-26, -10, 38, 20); ctx.strokeRect(-26, -10, 38, 20);
+  ctx.strokeStyle = color === PAPER ? COBALT : color; ctx.lineWidth = 2;
+  for (let k = -18; k <= 4; k += 11) { ctx.beginPath(); ctx.moveTo(k, -10); ctx.lineTo(k + 4, 10); ctx.stroke(); }
+  ctx.restore();
+}
+
+// ---------- strokes ----------
+let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function crayonLine(x0, y0, x1, y1, color) {
+  const r = 10 * S, d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / 2));
+  ictx.fillStyle = color;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+    for (let k = 0; k < 20; k++) {
+      const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * r, sz = (1.8 + rnd() * 2) * S;
+      ictx.globalAlpha = 0.18 + rnd() * 0.35;
+      ictx.fillRect(x + Math.cos(a) * rr, y + Math.sin(a) * rr, sz, sz);
+    }
+  }
+  ictx.globalAlpha = 1;
+}
+const ERASE_R = () => 70 * S;
+function eraseLine(x0, y0, x1, y1) {
+  ictx.save(); ictx.globalCompositeOperation = 'destination-out';
+  ictx.lineCap = 'round'; ictx.lineWidth = ERASE_R() * 2;
+  ictx.beginPath(); ictx.moveTo(x0, y0); ictx.lineTo(x1, y1); ictx.stroke(); ictx.restore();
+}
+let inked = false;
+function clearAll() {
+  ink.style.opacity = 0;
+  setTimeout(() => { ictx.clearRect(0, 0, W, H); ink.style.opacity = 1; inked = false; }, 460);
+}
+
+// ---------- smoothing: One Euro filter (steady when slow, quick when fast) ----------
+class OneEuro {
+  constructor(minCutoff = 1.0, beta = 0.01, dCutoff = 1.0) { Object.assign(this, { minCutoff, beta, dCutoff, x: null, dx: 0 }); }
+  a(cutoff, dt) { const tau = 1 / (2 * Math.PI * cutoff); return 1 / (1 + tau / dt); }
+  filter(v, dt) {
+    if (this.x === null) { this.x = v; this.dx = 0; return v; }
+    const dx = (v - this.x) / dt; this.dx += this.a(this.dCutoff, dt) * (dx - this.dx);
+    this.x += this.a(this.minCutoff + this.beta * Math.abs(this.dx), dt) * (v - this.x);
+    return this.x;
+  }
+  reset() { this.x = null; }
+}
+
+// ---------- two hands, each with its own crayon ----------
+function newHand(i) {
+  return { i, seen: false, lastSeen: 0, tip: { x: 0, y: 0 }, palm: { x: 0, y: 0 },
+    f: [new OneEuro(), new OneEuro(), new OneEuro(), new OneEuro()], lastT: 0,
+    cand: 'none', candN: 0, g: 'none', prevG: 'none', color: crayons[i ? 1 : 0].color,
+    lastX: null, lastY: null, hoverC: null, hoverT: 0, hoverDone: false, thumbT: 0, closeT: 0, vpos: null };
+}
+const hands = [newHand(0), newHand(1)];
+let note = '', noteUntil = 0; const say = t => { note = t; noteUntil = performance.now() + 3000; };
+let clearT = 0, lastAnyone = performance.now(), shotOpen = false, counting = false, shotAt = 0;
+
+// feed one detection: screen points for the index tip and the palm, plus the raw gesture
+function feedHand(h, tip, palm, raw, now) {
+  const dt = Math.max(0.008, (now - (h.lastT || now - 33)) / 1000); h.lastT = now;
+  if (!h.seen && now - h.lastSeen > T.lostGrace) h.f.forEach(f => f.reset());
+  h.tip = { x: h.f[0].filter(tip.x, dt), y: h.f[1].filter(tip.y, dt) };
+  h.palm = { x: h.f[2].filter(palm.x, dt), y: h.f[3].filter(palm.y, dt) };
+  if (raw === h.cand) h.candN++; else { h.cand = raw; h.candN = 1; }
+  if (h.candN >= T.stableFrames) h.g = raw;
+  h.seen = true; h.lastSeen = now;
+}
+
+function nearestCrayon(x, y) {
+  let best = null, bd = 80 * S;
+  crayons.forEach(c => { const d = Math.hypot(x - c.slotX, y - c.slotY); if (d < bd) { bd = d; best = c; } });
+  return best;
+}
+const overTray = p => p.y > tray.y - 14 * S && p.x > tray.x && p.x < tray.x + tray.w;
+
+// ---------- what each hand does, every animation frame ----------
+function update(dt, now) {
+  let anyone = false, status = '';
+  for (const h of hands) {
+    if (h.seen && now - h.lastSeen > T.lostGrace) { h.seen = false; h.g = 'none'; h.cand = 'none'; h.candN = 0; }
+    if (!h.seen) { h.lastX = null; h.hoverT = 0; h.thumbT = 0; h.closeT = 0; continue; }
+    anyone = true;
+    if (h.g !== h.prevG) { h.lastX = null; h.prevG = h.g; }
+
+    if (shotOpen) { // only an open palm does something: closes the photo
+      if (h.g === 'palm') { h.closeT += dt; if (h.closeT > T.closeHold) { closeShot(); h.closeT = 0; } } else h.closeT = 0;
+      continue;
+    }
+    // only draw on frames the hand was actually seen, and pause while the hand is changing shape
+    const fresh = now - h.lastSeen < 60 && h.cand === h.g;
+    if (h.lastX !== null && Math.hypot(h.tip.x - h.lastX, h.tip.y - h.lastY) > W * 0.15 && h.g === 'point') h.lastX = null; // a jump = new stroke
+    if (h.g === 'point' && !overTray(h.tip) && Math.hypot(h.tip.x - camBtn.x, h.tip.y - camBtn.y) > camBtn.r * 1.3) {
+      if (fresh) { if (h.lastX !== null) crayonLine(h.lastX, h.lastY, h.tip.x, h.tip.y, h.color); h.lastX = h.tip.x; h.lastY = h.tip.y; inked = true; }
+      status = 'drawing ✎';
+    } else if (h.g === 'fist') {
+      if (fresh) { if (h.lastX !== null && Math.hypot(h.palm.x - h.lastX, h.palm.y - h.lastY) > W * 0.15) h.lastX = null; if (h.lastX !== null) eraseLine(h.lastX, h.lastY, h.palm.x, h.palm.y); h.lastX = h.palm.x; h.lastY = h.palm.y; }
+      status = 'erasing 🧽';
+    } else h.lastX = null;
+
+    if (h.g === 'palm') {
+      const c = nearestCrayon(h.palm.x, h.palm.y);
+      if (c !== h.hoverC) { h.hoverC = c; h.hoverT = 0; h.hoverDone = false; }
+      if (c && !h.hoverDone) { h.hoverT += dt; status = 'hold… 🖍'; if (h.hoverT > T.hoverPick) { h.color = c.color; h.hoverDone = true; h.hoverT = 0; } }
+    } else { h.hoverC = null; h.hoverT = 0; }
+
+    if (h.g === 'thumb' && !counting) { h.thumbT += dt; status = 'hold it… 📷'; if (h.thumbT > T.thumbHold) { h.thumbT = 0; takePic(); } } else h.thumbT = 0;
+  }
+
+  const onCam = hands.some(h => h.seen && h.g !== 'fist' && Math.hypot((h.g === 'point' ? h.tip : h.palm).x - camBtn.x, (h.g === 'point' ? h.tip : h.palm).y - camBtn.y) < camBtn.r * 1.3);
+  if (onCam && !shotOpen && !counting) { camBtn.t += dt; status = 'hold still… 📷'; if (camBtn.t > T.thumbHold) { camBtn.t = 0; takePic(); } }
+  else camBtn.t = Math.max(0, camBtn.t - dt * 2);
+
+  const bothPalms = hands.every(h => h.seen && h.g === 'palm' && h.raised);
+  if (bothPalms && !shotOpen && !counting) { clearT += dt; status = 'clearing…'; if (clearT > T.clearHold) { clearT = 0; clearAll(); } }
+  else clearT = Math.max(0, clearT - dt * 2);
+
+  if (shotOpen && now - shotAt > T.shotAuto) closeShot();
+  if (anyone || personSeen) lastAnyone = now;
+  const idle = now - lastAnyone;
+  attractEl.classList.toggle('on', camOn && idle > T.idleAttract && !shotOpen);
+  if (idle > T.idleReset && inked) clearAll();
+  statusEl.textContent = now < noteUntil ? note : status || (anyone ? '☝ point to draw' : camOn ? 'raise ur hand ✋' : 'drag to draw ✎');
+}
+
+// ---------- UI layer ----------
+let lastT = performance.now();
+function ring(x, y, r, p, color = PINK, w = 7) {
+  uctx.strokeStyle = color; uctx.lineWidth = w * S; uctx.beginPath(); uctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, p)); uctx.stroke();
+}
+function emoji(e, x, y, size) { uctx.font = `${size}px system-ui`; uctx.textAlign = 'center'; uctx.textBaseline = 'middle'; uctx.fillText(e, x, y); uctx.textBaseline = 'alphabetic'; }
+
+function drawUI() {
+  const now = performance.now(), dt = Math.min(50, now - lastT); lastT = now;
+  update(dt, now);
+  uctx.clearRect(0, 0, W, H);
+
+  // tray
+  uctx.save(); uctx.translate(tray.x + tray.w / 2, tray.y + tray.h / 2); uctx.rotate(-0.012);
+  uctx.fillStyle = PAPER; uctx.beginPath();
+  const tw = tray.w / 2, th = tray.h / 2;
+  uctx.moveTo(-tw, -th + 6);
+  for (let i = 0; i <= 20; i++) uctx.lineTo(-tw + (tray.w * i) / 20, -th + (i % 2 ? 0 : 8 * S));
+  uctx.lineTo(tw, th - 6);
+  for (let i = 20; i >= 0; i--) uctx.lineTo(-tw + (tray.w * i) / 20, th - (i % 2 ? 0 : 8 * S));
+  uctx.closePath(); uctx.fill(); uctx.restore();
+  uctx.font = `${20 * S}px Cheesay`; uctx.fillStyle = 'rgba(31,53,179,.55)'; uctx.textAlign = 'center';
+  uctx.fillText('✋ hover to pick a crayon', tray.x + tray.w / 2, tray.y + 26 * S);
+  crayons.forEach(c => {
+    const inUse = hands.some(h => h.seen && h.color === c.color);
+    drawCrayon(uctx, c.color, c.slotX, c.slotY + (inUse ? -6 * S : 0), -0.25, 1.4 * S);
+  });
+
+  // 📷 button + fill ring
+  uctx.fillStyle = PAPER; uctx.beginPath(); uctx.arc(camBtn.x, camBtn.y, camBtn.r, 0, Math.PI * 2); uctx.fill();
+  uctx.lineWidth = 3 * S; uctx.strokeStyle = COBALT; uctx.stroke();
+  emoji('📷', camBtn.x, camBtn.y + 2 * S, 46 * S);
+  uctx.font = `${16 * S}px Cheesay`; uctx.fillStyle = COBALT; uctx.textAlign = 'center'; uctx.fillText('hover for a pic', camBtn.x, camBtn.y - camBtn.r - 10 * S);
+  if (camBtn.t > 0) ring(camBtn.x, camBtn.y, camBtn.r + 10 * S, camBtn.t / T.thumbHold);
+
+  // hands
+  for (const h of hands) {
+    if (!h.seen) continue;
+    if (shotOpen) { if (h.g === 'palm' || h.closeT) { emoji('✋', h.palm.x, h.palm.y, 54 * S); ring(h.palm.x, h.palm.y, 44 * S, h.closeT / T.closeHold); } continue; }
+    if (h.g === 'point') {
+      const ang = 2.3, len = 38 * 1.7 * S;
+      drawCrayon(uctx, h.color, h.tip.x - Math.cos(ang) * len, h.tip.y - Math.sin(ang) * len, ang, 1.7 * S);
+    } else if (h.g === 'fist') {
+      const r = ERASE_R();
+      uctx.fillStyle = 'rgba(247,239,223,.35)'; uctx.beginPath(); uctx.arc(h.palm.x, h.palm.y, r, 0, Math.PI * 2); uctx.fill();
+      uctx.setLineDash([10 * S, 8 * S]); uctx.strokeStyle = COBALT; uctx.lineWidth = 3 * S; uctx.stroke(); uctx.setLineDash([]);
+      emoji('🧽', h.palm.x, h.palm.y, 44 * S);
+    } else if (h.g === 'palm') {
+      emoji('✋', h.palm.x, h.palm.y, 54 * S);
+      uctx.fillStyle = h.color; uctx.strokeStyle = COBALT; uctx.lineWidth = 2 * S;
+      uctx.beginPath(); uctx.arc(h.palm.x + 30 * S, h.palm.y + 30 * S, 10 * S, 0, Math.PI * 2); uctx.fill(); uctx.stroke();
+      if (h.hoverT > 0) ring(h.palm.x, h.palm.y, 44 * S, h.hoverT / T.hoverPick);
+    } else if (h.g === 'thumb') {
+      emoji('👍', h.palm.x, h.palm.y, 54 * S);
+      ring(h.palm.x, h.palm.y, 44 * S, h.thumbT / T.thumbHold);
+    } else {
+      uctx.strokeStyle = PAPER; uctx.lineWidth = 4 * S; uctx.beginPath(); uctx.arc(h.palm.x, h.palm.y, 16 * S, 0, Math.PI * 2); uctx.stroke();
+      uctx.strokeStyle = COBALT; uctx.lineWidth = 2 * S; uctx.stroke();
+    }
+  }
+
+  // both palms → clear ring in the middle
+  if (clearT > 0) {
+    uctx.fillStyle = 'rgba(247,239,223,.85)'; uctx.beginPath(); uctx.arc(W / 2, H / 2, 90 * S, 0, Math.PI * 2); uctx.fill();
+    ring(W / 2, H / 2, 90 * S, clearT / T.clearHold, PINK, 12);
+    emoji('🙌', W / 2, H / 2 - 8 * S, 64 * S);
+    uctx.font = `${22 * S}px Cheesay`; uctx.fillStyle = COBALT; uctx.textAlign = 'center'; uctx.fillText('clear all', W / 2, H / 2 + 52 * S);
+  }
+
+  if (debugOn) drawDebug();
+  requestAnimationFrame(drawUI);
+}
+
+// ---------- take a pic ----------
+async function takePic() {
+  if (counting || shotOpen) return;
+  counting = true;
+  const count = document.getElementById('count');
+  for (const n of ['3', '2', '1']) { count.textContent = n; await new Promise(r => setTimeout(r, 700)); }
+  count.textContent = '';
+  const flash = document.getElementById('flash'); flash.style.transition = 'none'; flash.style.opacity = 0.9;
+  requestAnimationFrame(() => { flash.style.transition = 'opacity .5s'; flash.style.opacity = 0; });
+
+  const pad = 40, bottom = 120, c = document.createElement('canvas');
+  c.width = W + pad * 2; c.height = H + pad + bottom;
+  const x = c.getContext('2d');
+  x.fillStyle = PAPER; x.fillRect(0, 0, c.width, c.height);
+  x.save(); x.translate(pad, pad);
+  if (camOn) {
+    const vw = video.videoWidth, vh = video.videoHeight, s = fitScale(vw, vh), dw = vw * s, dh = vh * s;
+    x.save(); x.translate(W, 0); x.scale(-1, 1); x.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); x.restore();
+  } else { x.fillStyle = SCRAP; x.fillRect(0, 0, W, H); }
+  x.drawImage(ink, 0, 0, W, H);
+  x.restore();
+  x.fillStyle = COBALT; x.font = '56px Varesco'; x.textAlign = 'left'; x.fillText('laidoodle', pad, H + pad + 72);
+  x.fillStyle = PINK; x.font = '30px Cheesay'; x.textAlign = 'right';
+  x.fillText('air doodle · ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toLowerCase(), c.width - pad, H + pad + 68);
+
+  const url = c.toDataURL('image/png');
+  document.getElementById('shot-img').src = url;
+  const save = document.getElementById('save');
+  save.href = url; save.download = `laidoodle-air-doodle-${Date.now()}.png`;
+  save.click(); // auto-saves to Downloads, nobody has to touch the laptop
+  document.getElementById('shot').classList.add('on');
+  shotOpen = true; shotAt = performance.now(); counting = false;
+}
+function closeShot() { document.getElementById('shot').classList.remove('on'); shotOpen = false; }
+document.getElementById('again').onclick = closeShot;
+
+// ---------- mouse fallback (no camera): drag to draw, shift-drag to erase ----------
+ui.addEventListener('pointermove', e => {
+  if (camOn) return;
+  const h = hands[0], p = { x: e.clientX, y: e.clientY };
+  h.tip = p; h.palm = p; h.seen = true; h.lastSeen = performance.now();
+  if (!h.mouseDown) h.g = 'palm';
+});
+ui.addEventListener('pointerdown', e => { if (Math.hypot(e.clientX - camBtn.x, e.clientY - camBtn.y) < camBtn.r) { takePic(); return; } if (camOn) return; const h = hands[0]; h.mouseDown = true; h.g = e.shiftKey ? 'fist' : 'point'; });
+addEventListener('pointerup', () => { if (camOn) return; hands[0].mouseDown = false; hands[0].g = 'palm'; });
+setInterval(() => { if (!camOn && hands[0].seen) hands[0].lastSeen = performance.now(); }, 100);
+
+// ---------- keys for the host ----------
+let debugOn = false, reachOn = false; // off while the camera image shows, so the cursor sits right on your hand
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'c') clearAll();
+  else if (k === 'p') takePic();
+  else if (k === 'v') { reachOn = document.body.classList.toggle('paper'); say(reachOn ? 'paper view · arm\'s reach on' : 'camera view · cursor on ur hand'); }
+  else if (k === 'd') { debugOn = !debugOn; document.body.classList.toggle('debug', debugOn); }
+  else if (k === 'r') reachOn = !reachOn;
+  else if (k === '[') T.reach = Math.max(1.6, T.reach - 0.2);
+  else if (k === ']') T.reach = Math.min(5, T.reach + 0.2);
+  else if (k === 'n') nextCamera();
+  else if (k === 'escape') closeShot();
+});
+
+// =====================================================================
+// tracking: 1) find the body  2) crop a close-up of each hand  3) read the hand shape
+// =====================================================================
+let pose = null, tileRec = null, fullRec = null, camOn = false, personSeen = false;
+let person = null, box = null, mode = '—', fps = 0, lastVT = -1;
+const tile = document.createElement('canvas'); tile.width = 512; tile.height = 256; // two 256px hand close-ups side by side
+const tctx = tile.getContext('2d', { willReadFrequently: false });
+const crops = [null, null];
+let cams = [], camIdx = 0;
+
+document.getElementById('start').onclick = () => start();
+async function start(testStream) {
+  statusEl.textContent = 'loading body + hand tracking…';
+  try {
+    const { FilesetResolver, PoseLandmarker, GestureRecognizer } = await import(MP);
+    const files = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
+    const gestureOpts = n => ({
+      baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task', delegate: 'GPU' },
+      runningMode: 'VIDEO', numHands: n, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+    });
+    [pose, tileRec, fullRec] = await Promise.all([
+      PoseLandmarker.createFromOptions(files, {
+        baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task', delegate: 'GPU' },
+        runningMode: 'VIDEO', numPoses: 3,
+      }),
+      GestureRecognizer.createFromOptions(files, gestureOpts(2)),
+      GestureRecognizer.createFromOptions(files, gestureOpts(2)),
+    ]);
+    if (testStream) { video.srcObject = testStream; await video.play(); } else await startCamera();
+    cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    camOn = true;
+    document.getElementById('start').remove();
+    say(`📷 ${video.videoWidth}×${video.videoHeight}`);
+    track();
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = "camera didn't start, try the mouse ✎";
+  }
+}
+
+async function startCamera(deviceId) {
+  if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+  video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), width: { ideal: 1920 }, height: { ideal: 1080 }, aspectRatio: { ideal: 16 / 9 }, frameRate: { ideal: 30 } } });
+  video.style.objectFit = fitMode();
+  await video.play();
+}
+async function nextCamera() {
+  if (!cams.length) return;
+  camIdx = (camIdx + 1) % cams.length;
+  try { await startCamera(cams[camIdx].deviceId); say(`📷 ${cams[camIdx].label || 'camera ' + (camIdx + 1)} · ${video.videoWidth}×${video.videoHeight}`); } catch (e) { console.error(e); }
+}
+
+// fill the screen when the camera is about the same shape; if it's very different (e.g. a tall picture), show it whole
+function fitMode() { const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return 'cover'; const r = (vw / vh) / (W / H); return r > 0.8 && r < 1.25 ? 'cover' : 'contain'; }
+function fitScale(vw, vh) { return fitMode() === 'cover' ? Math.max(W / vw, H / vh) : Math.min(W / vw, H / vh); }
+addEventListener('resize', () => { video.style.objectFit = fitMode(); });
+const vis = p => (p.visibility === undefined ? 1 : p.visibility);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// the main person = big (close) and near the middle
+function pickPerson(poses, vw, vh) {
+  let best = null, bs = -1;
+  for (const lm of poses || []) {
+    const ls = lm[11], rs = lm[12];
+    if (vis(ls) < 0.5 || vis(rs) < 0.5) continue;
+    const sw = Math.hypot((ls.x - rs.x) * vw, (ls.y - rs.y) * vh) / vw;
+    const score = sw - Math.abs((ls.x + rs.x) / 2 - 0.5) * 0.3;
+    if (score > bs) { bs = score; best = lm; }
+  }
+  return best;
+}
+
+// screen mapping: inside the arm's-reach box around the shoulders, or straight onto the mirrored video
+function toScreen(vx, vy) {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (reachOn && box) {
+    const u = (vx - (box.cx - box.w / 2)) / box.w, v = (vy - (box.cy - box.h / 2)) / box.h;
+    const cl = (n, a, b) => Math.min(b, Math.max(a, n));
+    return { x: cl((1 - u) * W, 0, W), y: cl(v * H, 0, H) };
+  }
+  const s = fitScale(vw, vh), dw = vw * s, dh = vh * s;
+  return { x: (W - dw) / 2 + (1 - vx / vw) * dw, y: (H - dh) / 2 + (vy / vh) * dh };
+}
+
+// finger is straight if its tip is clearly further from the wrist than its middle joint
+const ext = (lm, tip, pip) => dist(lm[tip], lm[0]) > dist(lm[pip], lm[0]) * 1.15;
+function classify(lm, cat) {
+  const name = cat ? cat.categoryName : 'None', score = cat ? cat.score : 0;
+  if (name === 'Thumb_Up' && score > 0.55) return 'thumb';
+  const idx = ext(lm, 8, 6), mid = ext(lm, 12, 10), ring = ext(lm, 16, 14), pinky = ext(lm, 20, 18);
+  if ((idx && mid && ring && pinky) || (name === 'Open_Palm' && score > 0.6)) return 'palm';
+  if ((idx && !mid && !ring && !pinky) || (name === 'Pointing_Up' && score > 0.6)) return 'point';
+  if ((!idx && !mid && !ring && !pinky) || (name === 'Closed_Fist' && score > 0.6)) return 'fist';
+  return 'none';
+}
+
+let frames = 0, fpsT = performance.now();
+function track() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (vw && video.style.objectFit !== fitMode()) video.style.objectFit = fitMode();
+  if (vw && video.currentTime !== lastVT) {
+    lastVT = video.currentTime;
+    const now = performance.now();
+    person = pickPerson(pose.detectForVideo(video, now).landmarks, vw, vh);
+    personSeen = !!person;
+    const dets = []; // { slot, lm: points in video pixels, cat }
+    let shoulderPx = 0;
+
+    if (person) {
+      // arm's-reach box, smoothed so body sway doesn't shake the cursor
+      const ls = person[11], rs = person[12];
+      const sw = Math.hypot((ls.x - rs.x) * vw, (ls.y - rs.y) * vh);
+      shoulderPx = sw;
+      const w = sw * T.reach, h = w * H / W;
+      const target = { cx: (ls.x + rs.x) / 2 * vw, cy: (ls.y + rs.y) / 2 * vh + sw * 0.15, w, h };
+      box = box ? { cx: box.cx + (target.cx - box.cx) * 0.1, cy: box.cy + (target.cy - box.cy) * 0.1, w: box.w + (target.w - box.w) * 0.1, h: box.h + (target.h - box.h) * 0.1 } : target;
+
+      // close-up of each hand: a square past the wrist, in the direction of the forearm
+      tctx.fillStyle = '#000'; tctx.fillRect(0, 0, 512, 256);
+      [[15, 13], [16, 14]].forEach(([wi, ei], slot) => {
+        const wr = person[wi], el = person[ei];
+        if (vis(wr) < 0.3) { crops[slot] = null; return; }
+        const wx = wr.x * vw, wy = wr.y * vh, ex = el.x * vw, ey = el.y * vh;
+        const size = Math.max(96, sw * 1.3);
+        const cx = wx + (wx - ex) * 0.35, cy = wy + (wy - ey) * 0.35;
+        const c = { sx: cx - size / 2, sy: cy - size / 2, s: size };
+        crops[slot] = c;
+        tctx.drawImage(video, c.sx, c.sy, c.s, c.s, slot * 256, 0, 256, 256);
+      });
+      const r = tileRec.recognizeForVideo(tile, now);
+      const used = [false, false];
+      (r.landmarks || []).forEach((lm, i) => {
+        const slot = lm[0].x < 0.5 ? 0 : 1, c = crops[slot];
+        if (!c || used[slot]) return; used[slot] = true;
+        const pts = lm.map(p => ({ x: c.sx + ((p.x * 512 - slot * 256) / 256) * c.s, y: c.sy + p.y * c.s }));
+        dets.push({ slot, lm: pts, cat: r.gestures[i] && r.gestures[i][0] });
+      });
+      mode = 'body + close-ups';
+    } else {
+      // nobody's shoulders in view (someone very close): read hands from the whole picture
+      box = null;
+      const r = fullRec.recognizeForVideo(video, now);
+      const found = (r.landmarks || []).map((lm, i) => ({ lm: lm.map(p => ({ x: p.x * vw, y: p.y * vh })), cat: r.gestures[i] && r.gestures[i][0] }));
+      found.sort((a, b) => b.lm[0].x - a.lm[0].x); // the person's left hand is on the right of the raw picture
+      if (found.length === 1) { // keep it on whichever hand it was before
+        const v = found[0].lm[0];
+        const near = hands.map(h => (h.vpos ? dist(h.vpos, v) : 1e9));
+        found[0].slot = near[1] < near[0] ? 1 : 0;
+      } else found.forEach((f, i) => (f.slot = i));
+      dets.push(...found.slice(0, 2));
+      mode = 'whole picture (close up)';
+    }
+
+    for (const d of dets) {
+      const h = hands[d.slot], lm = d.lm;
+      const palmV = { x: (lm[0].x + lm[5].x + lm[9].x + lm[17].x) / 4, y: (lm[0].y + lm[5].y + lm[9].y + lm[17].y) / 4 };
+      h.vpos = palmV;
+      h.raised = person ? palmV.y < (person[11].y + person[12].y) / 2 * vh - shoulderPx * 0.3 : true;
+      feedHand(h, toScreen(lm[8].x, lm[8].y), toScreen(palmV.x, palmV.y), classify(lm, d.cat), now);
+      h.dbg = d.cat ? `${d.cat.categoryName} ${d.cat.score.toFixed(2)}` : '';
+    }
+    frames++;
+    if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now; }
+  }
+  requestAnimationFrame(track);
+}
+
+function drawDebug() {
+  // the hand close-ups the model sees, bottom left
+  if (camOn && box) { uctx.globalAlpha = 0.9; uctx.drawImage(tile, 10, H - 10 - 160 - 60, 320, 160); uctx.globalAlpha = 1; }
+  // the arm's-reach box drawn on the mirrored video
+  if (camOn && box) {
+    const vw = video.videoWidth, vh = video.videoHeight, s = fitScale(vw, vh), dw = vw * s, dh = vh * s;
+    const sx = vx => (W - dw) / 2 + (1 - vx / vw) * dw, sy = vy => (H - dh) / 2 + (vy / vh) * dh;
+    uctx.strokeStyle = PINK; uctx.lineWidth = 2; uctx.setLineDash([8, 6]);
+    uctx.strokeRect(sx(box.cx + box.w / 2), sy(box.cy - box.h / 2), sx(box.cx - box.w / 2) - sx(box.cx + box.w / 2), sy(box.cy + box.h / 2) - sy(box.cy - box.h / 2));
+    uctx.setLineDash([]);
+  }
+  debugEl.textContent = [
+    `tracking ${fps} fps · ${mode}`,
+    `camera ${video.videoWidth}×${video.videoHeight} · reach ${reachOn ? T.reach.toFixed(1) + ' shoulders' : 'off'}`,
+    ...hands.map(h => `hand ${h.i + 1}: ${h.seen ? h.g : '—'}${h.raised ? ' ↑' : ''}  (${h.dbg || ''})`),
+  ].join('\n');
+}
+
+// test hooks (used to check gestures without a camera)
+window.__air = { hands, T, feedHand, classify, start, takePic, closeShot, ink,
+  get state() { return { clearT, shotOpen, counting, mode, fps, personSeen, box, crops, attract: attractEl.classList.contains('on') }; },
+  get models() { return { pose, tileRec, fullRec }; }, tile };
+
+drawUI();
+</script>
+</body>
+</html>

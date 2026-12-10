@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>laipaizhao! · by laidoodle</title>
+<link rel="stylesheet" href="css/app.css">
+<script src="vendor/qrcode/qrcode.js"></script>
+</head>
+<body>
+<video id="video" playsinline muted></video>
+<div id="tint"></div>
+<canvas id="ink" class="full"></canvas>
+<canvas id="ui" class="full"></canvas>
+
+<!-- how to play (top left) -->
+<section id="howto" class="zone panel torn">
+  <div class="mark">laipaizhao<b>!</b></div>
+  <div class="tiles">
+    <div class="tile"><i class="a-point">☝️</i><b>point</b><span>to draw</span></div>
+    <div class="tile"><i class="a-fist">✊</i><b>fist</b><span>to erase</span></div>
+    <div class="tile"><i class="a-palm">✋</i><b>palm</b><span>hover a button to press it</span></div>
+    <div class="tile"><i class="a-snap">📸</i><b>snap</b><span>hover the camera, or 👍</span></div>
+  </div>
+  <button class="x" data-dwell data-act="howto-close" aria-label="close">✕</button>
+</section>
+<button id="howto-tab" class="zone tab torn" data-dwell data-act="howto-open">laipaizhao<b>!</b> <span>how to play?</span></button>
+
+<!-- brushes (top centre) -->
+<button id="brush-tab" class="zone tab torn" data-dwell data-act="brush-open">🖍 brushes</button>
+<section id="brush" class="zone panel torn">
+  <div class="row"><label>size</label><div class="opts" id="sizes"></div></div>
+  <div class="row"><label>colour</label><div class="opts" id="colors"></div></div>
+  <div class="row"><label>brush</label><div class="opts" id="brushes"></div></div>
+  <button class="x" data-dwell data-act="brush-close" aria-label="close">✕</button>
+</section>
+
+<!-- stickers (left edge) -->
+<button id="sticker-tab" class="zone tab torn" data-dwell data-act="drawer-open">stickers <i>✨</i></button>
+<section id="drawer" class="zone panel torn">
+  <div class="head">pick a sticker <small>then ✊ to stick it · or hold ☝️ still</small></div>
+  <div class="grid" id="sticker-grid"></div>
+  <button class="x" data-dwell data-act="drawer-close" aria-label="close">✕</button>
+</section>
+
+<!-- tools (right edge) -->
+<aside id="tools" class="zone">
+  <button id="undo" class="tool torn" data-dwell data-act="undo"><i>↶</i><b>undo</b></button>
+  <button id="clear" class="tool danger torn" data-dwell data-hold="danger" data-act="clear"><i>🧹</i><b>clear all</b><small>hold</small></button>
+</aside>
+<button id="cleared" class="zone torn" data-dwell data-hold="quick" data-act="restore">cleared! <b>hover here to undo</b></button>
+
+<!-- photos (bottom) -->
+<footer id="bottom">
+  <div id="strip" class="zone torn">
+    <span class="lbl">ur pics</span>
+    <div id="thumbs"></div>
+    <button id="allpics" data-dwell data-act="allpics">all my pics 📱</button>
+  </div>
+  <button id="snap" class="zone" data-dwell data-hold="snap" data-act="snap"><i>📸</i><b>snap!</b></button>
+</footer>
+
+<!-- one photo, big, with its QR -->
+<section id="viewer" class="modal">
+  <div class="card torn">
+    <img id="v-img" alt="your photo">
+    <div class="side">
+      <div class="qrbox" id="v-qr"></div>
+      <p id="v-msg"></p>
+      <div class="btns">
+        <button class="zone big" data-dwell data-act="viewer-close">← back</button>
+        <button class="zone big danger" data-dwell data-hold="danger" data-act="viewer-delete">🗑 delete</button>
+      </div>
+      <div class="hostonly">
+        <button class="zone" data-act="viewer-airdrop" id="v-airdrop">AirDrop / share</button>
+        <button class="zone" data-act="viewer-save">save to laptop</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- everything from this visit -->
+<section id="allqr" class="modal">
+  <div class="card torn small">
+    <h3>all ur pics</h3>
+    <div class="qrbox" id="a-qr"></div>
+    <p id="a-msg"></p>
+    <div class="btns"><button class="zone big" data-dwell data-act="allqr-close">← back</button></div>
+  </div>
+</section>
+
+<div id="count"></div>
+<div id="flash"></div>
+
+<section id="attract">
+  <div class="wave">👋</div>
+  <h2>laipaizhao<b>!</b></h2>
+  <p class="sub">raise ur hand to doodle · up to <span id="maxp">3</span> at once</p>
+  <div class="cards">
+    <div class="card torn"><i>☝️</i><b>point to draw</b></div>
+    <div class="card torn"><i>✊</i><b>fist to erase</b></div>
+    <div class="card torn"><i>✋</i><b>hover to press</b></div>
+    <div class="card torn"><i>📸</i><b>snap + scan</b></div>
+  </div>
+  <img id="slide" alt="">
+</section>
+
+<section id="pause" class="modal">
+  <div class="card torn small"><h3>brb, doodling a snack 🍡</h3><p>we'll be right back · nothing is lost</p><p class="hint">host: press space to continue</p></div>
+</section>
+<section id="restore" class="modal">
+  <div class="card torn small"><h3>continue where u left off?</h3><p id="r-msg"></p>
+    <div class="btns"><button class="big" id="r-yes">yes, continue (Y)</button><button class="big ghost" id="r-no">start fresh (N)</button></div>
+    <p class="hint" id="r-count"></p></div>
+</section>
+
+<button id="start" class="torn">turn on camera ✋</button>
+<div id="status"></div>
+<button id="dot" title="click to pause · H for host panel"></button>
+<div id="debug"></div>
+<div id="host-root"></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
