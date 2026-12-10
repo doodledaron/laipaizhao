@@ -1,12 +1,14 @@
 // Background worker: 2x AI upscale of the camera frame with ESRGAN-slim (TensorFlow.js, offline).
 // Works tile by tile so memory stays small; the main thread keeps tracking hands meanwhile.
-// Every tile has the same 384x384 shape (edges padded), so the GPU compiles its shaders once at
-// start-up and each photo then takes a few seconds instead of 10-20 s.
-// Not bigger: at 512 the WebGL backend silently returns garbage (all black photos).
+// Every tile has the same small 128x128 shape (edges padded), so the GPU compiles its shaders once
+// at start-up, and each tile is short enough that hand tracking (which shares the GPU) never stalls:
+// measured 0 frozen frames and full tracking fps, about 6 s per photo in the background.
+// Bigger tiles are faster overall but freeze the booth for 0.2-0.6 s at a time; at 512 the WebGL
+// backend even returns garbage (all-black photos).
 
 importScripts('../vendor/tfjs/tf.min.js');
 
-const PAD = 8, SIZE = 384, TILE = SIZE - 2 * PAD;
+const PAD = 8, SIZE = Number(new URL(location.href).searchParams.get('size')) || 128, GAP = Number(new URL(location.href).searchParams.get('gap') ?? 10), TILE = SIZE - 2 * PAD;
 let model = null, backend = '';
 
 async function init() {
@@ -39,6 +41,7 @@ onmessage = async e => {
       } }
       const res = tf.tidy(() => model.predict(tf.tensor4d(f, [1, SIZE, SIZE, 3])));
       const r = await res.data(); res.dispose();
+      if (GAP) await new Promise(ok => setTimeout(ok, GAP)); // let hand tracking use the GPU between tiles
       // safety: a tile that came back near-black from a non-black input means the GPU went wrong
       let inMax = 0, outMax = 0;
       for (let i = 0; i < f.length; i += 97) inMax = Math.max(inMax, f[i]);

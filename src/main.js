@@ -304,6 +304,7 @@ async function savePhoto(canvas, kind, frame = null, snapBoard = null, view = nu
 }
 async function aiPass(rec, frame, snapBoard, view) {
   let bmp = null;
+  await wait(1100); // let the photo finish dropping into the strip first
   try { bmp = await Promise.race([upscaler.run(frame), wait(30000).then(() => null)]); }
   catch (e) { console.warn('upscale skipped:', e.message); }
   const patch = { status: 'pending', ai: !!bmp };
