@@ -119,7 +119,7 @@ V camera/paper · N next camera · Tab end players · D debug · Esc close</div>
     else if (a === 'test') {
       if (!cfg.sharing.endpoint) return alert('Paste the Apps Script web app URL first.');
       try { const j = await (await fetch(cfg.sharing.endpoint)).json(); alert(j.ok ? 'Upload link works ✓' : 'Link answered, but not ok: ' + JSON.stringify(j)); }
-      catch (err) { alert('Could not reach the link: ' + err.message); }
+      catch (err) { alert('Could not reach the link (' + err.message + ').\n\nIn Apps Script: Deploy → Manage deployments → edit → Who has access: Anyone → Version: New version → Deploy. The link stays the same.'); }
     }
     else if (a === 'retry') pump();
     else if (a === 'zip') zipEvent(false);

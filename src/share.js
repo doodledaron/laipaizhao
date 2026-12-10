@@ -34,8 +34,10 @@ export async function pump() {
         queue.pending--; queue.last = 'sent ' + new Date().toLocaleTimeString();
         emit(p.id, u);
       } catch (e) {
-        await updatePhoto(p.id, { tries: (p.tries || 0) + 1 });
-        queue.last = 'retrying: ' + e.message;
+        const u = await updatePhoto(p.id, { tries: (p.tries || 0) + 1 });
+        // "Failed to fetch" from Apps Script almost always means the web app isn't open to "Anyone"
+        queue.last = 'retrying: ' + (/fetch|JSON|Unexpected token/i.test(e.message) ? "can't reach the upload link (Apps Script → Deploy → Who has access: Anyone)" : e.message);
+        emit(p.id, u);
         break; // try again on the next tick
       }
     }

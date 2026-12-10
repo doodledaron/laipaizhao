@@ -135,6 +135,8 @@ export function renderQR(p) {
     box.innerHTML = '<span>📱 sharing isn\'t set up</span>'; msg.textContent = 'ask the host to AirDrop or send it to u';
   } else if (!navigator.onLine) {
     box.innerHTML = '<span>no wi-fi right now 📡</span>'; msg.textContent = 'ur pic is saved · it sends by itself when wi-fi is back, come back in a bit or ask the host to AirDrop it';
+  } else if (p.tries > 0) {
+    box.innerHTML = '<span>couldn\'t send it yet 🔁</span>'; msg.textContent = 'ur pic is saved and the booth keeps trying · or ask the host to AirDrop it';
   } else {
     box.innerHTML = '<span class="wait">sending to ur phone… 📤</span>'; msg.textContent = 'almost there';
   }
