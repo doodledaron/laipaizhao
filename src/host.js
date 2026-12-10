@@ -21,11 +21,22 @@ const css = `
 #host button.warn { background: #E4566A; }
 #host .health { background: #fff; padding: 10px 12px; font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; }
 #host .close, #gallery .close { position: absolute; top: 12px; right: 14px; }
-#gallery .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
-#gallery .ph { background: #fff; padding: 6px; } #gallery .ph img { width: 100%; display: block; cursor: zoom-in; }
-#gallery .ph div { display: flex; gap: 6px; margin-top: 6px; font-size: 12px; align-items: center; } #gallery .ph div button { padding: 4px 6px; font-size: 12px; }
-#gallery .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-#gallery .big { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: none; align-items: center; justify-content: center; z-index: 21; } #gallery .big img { max-width: 92vw; max-height: 92vh; }
+#gallery .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+#gallery .ph { position: relative; background: #fff; padding: 6px 6px 8px; cursor: pointer; user-select: none; transition: transform .12s; }
+#gallery .ph img { width: 100%; display: block; pointer-events: none; }
+#gallery .ph small { display: block; margin-top: 5px; font-size: 12px; opacity: .7; }
+#gallery .ph .tick { position: absolute; top: 12px; right: 12px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.25);
+  color: #fff; font: 700 15px/22px system-ui; text-align: center; }
+#gallery .ph.sel { outline: 4px solid #1F35B3; transform: scale(.96); }
+#gallery .ph.sel .tick { background: #1F35B3; }
+#gallery .ph.sel .tick::after { content: '✓'; }
+#gallery .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; position: sticky; top: -18px; background: #F7EFDF; padding: 8px 0; z-index: 1; }
+#gallery .bar .sp { flex: 1; }
+#gallery .bar b { font-weight: 600; min-width: 92px; }
+#gallery button:disabled { opacity: .35; cursor: default; }
+#gallery button.warn { background: #E4566A; }
+#gallery .hint { font-size: 12px; opacity: .6; margin: 4px 0 0; }
+#gallery .big { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; z-index: 21; cursor: zoom-out; } #gallery .big img { max-width: 92vw; max-height: 92vh; }
 `;
 
 export function setupHost(api) {
@@ -35,6 +46,7 @@ export function setupHost(api) {
     <h2>laipaizhao<b>!</b> host panel</h2><div id="h-form"></div></div>
     <div><h3>live</h3><div class="health" id="h-health"></div><h3>actions</h3><div class="act">
       <button data-h="visuals">switch to visuals / booth (B)</button>
+      <button data-h="menu" class="ghost">main menu (M)</button>
       <button data-h="pause">pause / continue (Space)</button>
       <button data-h="gallery">open gallery (G)</button>
       <button data-h="clear" class="warn">clear the drawing</button>
@@ -49,8 +61,15 @@ export function setupHost(api) {
       <input type="file" id="h-file" accept="application/json" hidden>
     </div><h3>keys</h3><div class="health">Space pause · H host · G gallery · C clear · U undo · P snap
 V camera/paper · N next camera · Tab end players · D debug · Esc close</div></div></div></div>
-  <div id="gallery"><div class="box"><button class="ghost close" data-g="close">close (Esc)</button><h2>gallery</h2>
-    <div class="bar"><span id="g-count"></span><button data-g="zip">download all (.zip)</button><button class="ghost" data-g="all">show every event</button></div>
+  <div id="gallery"><div class="box"><h2>gallery <span id="g-count" style="font:14px system-ui;opacity:.7"></span></h2>
+    <div class="bar"><b id="g-n">0 selected</b>
+      <button class="ghost" data-g="selall">select all</button>
+      <button data-g="share" disabled>share / AirDrop</button>
+      <button class="ghost" data-g="save" disabled>save</button>
+      <button class="warn" data-g="del" disabled>delete</button>
+      <span class="sp"></span>
+      <button class="ghost" data-g="all">show every event</button><button class="ghost" data-g="zip">download all (.zip)</button><button class="ghost" data-g="close">close (Esc)</button></div>
+    <p class="hint">click a photo to select it · double-click to see it big</p>
     <div class="grid" id="g-grid"></div><div class="big" id="g-big"><img alt=""></div></div></div>`;
   const host = root.querySelector('#host'), gal = root.querySelector('#gallery');
 
@@ -114,6 +133,7 @@ V camera/paper · N next camera · Tab end players · D debug · Esc close</div>
     const a = b.dataset.h;
     if (a === 'close') close();
     else if (a === 'visuals') api.toggleScene();
+    else if (a === 'menu') api.openMenu();
     else if (a === 'pause') api.togglePause();
     else if (a === 'gallery') { close(); openGallery(); }
     else if (a === 'clear') api.clear();
@@ -135,38 +155,55 @@ V camera/paper · N next camera · Tab end players · D debug · Esc close</div>
     try { importConfig(JSON.parse(await f.text())); buildForm(); alert('Settings imported ✓'); } catch { alert('That file is not a settings file.'); }
   });
 
-  // ---------- gallery ----------
-  let showAll = false;
-  async function renderGallery() {
-    const ev = api.event(), ps = (await allPhotos()).filter(p => showAll || p.event === ev);
-    root.querySelector('#g-count').textContent = `${ps.length} photos ${showAll ? '(all events)' : 'this event'}`;
-    root.querySelector('#g-grid').innerHTML = '';
-    for (const p of ps) {
-      const d = document.createElement('div'); d.className = 'ph';
-      const url = URL.createObjectURL(p.thumb);
-      d.innerHTML = `<img src="${url}" alt=""><div><span>${new Date(p.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${p.status === 'uploaded' ? 'sent ✓' : p.status}</span>
-        <button data-g="share" data-id="${p.id}">AirDrop</button><button data-g="save" data-id="${p.id}" class="ghost">save</button><button data-g="del" data-id="${p.id}" class="ghost">delete</button></div>`;
-      d.querySelector('img').onclick = () => { const big = root.querySelector('#g-big'); big.querySelector('img').src = URL.createObjectURL(p.blob); big.style.display = 'flex'; };
-      root.querySelector('#g-grid').append(d);
-    }
+  // ---------- gallery: click to select, then share / save / delete ----------
+  let showAll = false, shown = [];
+  const picked = new Set(), $g = q => root.querySelector(q);
+  function updateBar() {
+    const n = picked.size;
+    $g('#g-n').textContent = `${n} selected`;
+    $g('[data-g="selall"]').textContent = n && n === shown.length ? 'select none' : 'select all';
+    ['share', 'save', 'del'].forEach(k => ($g(`[data-g="${k}"]`).disabled = !n));
+    $g('[data-g="share"]').textContent = n > 1 ? `share ${n} / AirDrop` : 'share / AirDrop';
+    $g('[data-g="del"]').textContent = n > 1 ? `delete ${n}` : 'delete';
+    root.querySelectorAll('#g-grid .ph').forEach(d => d.classList.toggle('sel', picked.has(d.dataset.id)));
   }
-  root.querySelector('#g-big').onclick = e => (e.currentTarget.style.display = 'none');
-  function openGallery() { gal.classList.add('on'); renderGallery(); }
-  function closeGallery() { gal.classList.remove('on'); }
+  async function renderGallery() {
+    const ev = api.event(); shown = (await allPhotos()).filter(p => showAll || p.event === ev);
+    for (const id of [...picked]) if (!shown.some(p => p.id === id)) picked.delete(id);
+    $g('#g-count').textContent = `· ${shown.length} photo${shown.length === 1 ? '' : 's'} ${showAll ? '(every event)' : 'this event'}`;
+    const grid = $g('#g-grid'); grid.querySelectorAll('img').forEach(i => URL.revokeObjectURL(i.src)); grid.innerHTML = '';
+    if (!shown.length) grid.innerHTML = '<p>no photos yet · snap one with 👍</p>';
+    for (const p of shown) {
+      const d = document.createElement('div'); d.className = 'ph'; d.dataset.id = p.id;
+      d.innerHTML = `<img src="${URL.createObjectURL(p.thumb)}" alt=""><span class="tick"></span><small>${new Date(p.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${p.status === 'uploaded' ? 'sent to Drive ✓' : p.status === 'processing' ? 'sharpening…' : 'on this laptop'}</small>`;
+      d.onclick = () => { picked.has(p.id) ? picked.delete(p.id) : picked.add(p.id); updateBar(); };
+      d.ondblclick = () => { picked.delete(p.id); updateBar(); const big = $g('#g-big'); big.querySelector('img').src = URL.createObjectURL(p.blob); big.style.display = 'flex'; };
+      grid.append(d);
+    }
+    updateBar();
+  }
+  $g('#g-big').onclick = e => (e.currentTarget.style.display = 'none');
+  function openGallery() { gal.classList.add('on'); picked.clear(); renderGallery(); }
+  function closeGallery() { gal.classList.remove('on'); $g('#g-big').style.display = 'none'; }
   async function zipEvent(all) {
     const ev = api.event(), ps = (await allPhotos()).filter(p => all || p.event === ev);
     if (!ps.length) return alert('No photos yet.');
     download(await zip(ps.map(p => ({ name: `laipaizhao-${new Date(p.createdAt).toISOString().slice(0, 19).replace(/[:T]/g, '-')}-${p.id}.jpg`, blob: p.blob }))), `laipaizhao-${all ? 'all' : ev}.zip`);
   }
   gal.addEventListener('click', async e => {
-    const b = e.target.closest('[data-g]'); if (!b) return;
-    const a = b.dataset.g, id = b.dataset.id;
+    const b = e.target.closest('[data-g]'); if (!b || b.disabled) return;
+    const a = b.dataset.g, ids = shown.filter(p => picked.has(p.id)).map(p => p.id);
     if (a === 'close') closeGallery();
     else if (a === 'zip') zipEvent(showAll);
     else if (a === 'all') { showAll = !showAll; b.textContent = showAll ? 'show this event only' : 'show every event'; renderGallery(); }
-    else if (a === 'share') { try { api.say(await shareFiles([id])); } catch (err) { if (err.name !== 'AbortError') alert(err.message); } }
-    else if (a === 'save') { const p = (await allPhotos()).find(x => x.id === id); if (p) download(p.blob, `laipaizhao-${p.id}.jpg`); }
-    else if (a === 'del') { if (confirm('Delete this photo from the booth? (A copy already sent to Drive stays there.)')) { await deletePhoto(id); api.photoDeleted(id); renderGallery(); } }
+    else if (a === 'selall') { if (picked.size === shown.length) picked.clear(); else shown.forEach(p => picked.add(p.id)); updateBar(); }
+    else if (a === 'share') { try { api.say(await shareFiles(ids)); } catch (err) { if (err.name !== 'AbortError') alert(err.message); } }
+    else if (a === 'save') { for (const p of shown.filter(x => picked.has(x.id))) download(p.blob, `laipaizhao-${p.id}.jpg`); }
+    else if (a === 'del') {
+      if (!confirm(`Delete ${ids.length === 1 ? 'this photo' : ids.length + ' photos'} from the booth? Copies already sent to Drive stay there.`)) return;
+      for (const id of ids) { await deletePhoto(id); api.photoDeleted(id); }
+      picked.clear(); renderGallery(); api.say(`deleted ${ids.length} 🗑️`);
+    }
   });
 
   // hold the top-left corner with the mouse for 2 s

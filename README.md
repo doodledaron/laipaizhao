@@ -26,9 +26,15 @@ Controls sit on the screen edges so the middle is only for drawing: **brushes** 
 **undo** and **clear all** (right; clear needs a 1.5 s hold and can be undone for 6 s), **photo strip** and
 **snap** (bottom). Hover a photo in the strip to see it big with its QR code.
 
+**Gallery:** click the photo slideshow in the corner of the idle screen, or press `G`. Click photos to select them
+(or *select all*), then **share / AirDrop**, **save** or **delete**. Double-click a photo to see it big.
+
 ## Two scenes: booth and visuals
 
-Press **`B`** (or *switch to visuals / booth* in the host panel) to flip between the photo booth and the
+When it opens, a **main menu** asks what's on the projector: **1** laipaizhao! (the booth) or **2** visuals.
+`M` brings the menu back. Add `?scene=booth` or `?scene=visuals` to the link to skip it.
+
+A small *B switch* tag in the corner reminds you: press **`B`** (or *switch to visuals / booth* in the host panel) to flip between the photo booth and the
 **projector visuals** (the audio-reactive doodle wall from `visuals/`). The booth pauses and turns the camera off
 while the visuals play; press `B` again (or move the mouse and click *back to laipaizhao!*) to return with a 3-2-1.
 The visuals stay loaded in the background, so their music connection survives every switch. Their own keys

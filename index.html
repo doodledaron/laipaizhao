@@ -121,7 +121,18 @@
 <div id="debug"></div>
 <!-- projector visuals: the other scene, switched with B or from the host panel -->
 <iframe id="visuals" title="projector visuals" allow="display-capture; autoplay; fullscreen"></iframe>
-<button id="vis-back" type="button">← back to laipaizhao! <kbd>B</kbd></button>
+<button id="vis-back" type="button"><kbd>B</kbd> switch to laipaizhao! 📸</button>
+<button id="booth-cue" type="button"><kbd>B</kbd> switch to visuals ✨</button>
+<!-- main menu: shown when the app opens (and with M) -->
+<section id="menu">
+  <h1>laipaizhao<span>!</span> <small>by laidoodle</small></h1>
+  <p class="pick">what's on the projector?</p>
+  <div class="cards">
+    <button class="card torn" data-scene="booth"><span class="emo">📸</span><b>laipaizhao!</b><em>draw in the air, snap photos, scan to share</em><kbd>1</kbd></button>
+    <button class="card torn" data-scene="visuals"><span class="emo">✨</span><b>visuals</b><em>the doodle wall that moves to the music</em><kbd>2</kbd></button>
+  </div>
+  <p class="tip">press <kbd>B</kbd> any time to switch · <kbd>M</kbd> brings this menu back</p>
+</section>
 <div id="host-root"></div>
 
 <script type="module" src="src/main.js"></script>

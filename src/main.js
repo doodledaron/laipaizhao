@@ -387,7 +387,7 @@ visFrame.addEventListener('load', () => {
 });
 visBack.addEventListener('click', () => setScene('booth'));
 async function setScene(scene) {
-  if (scene === state.scene) return;
+  if (scene === state.scene) return boothEntered || scene !== 'booth' ? null : enterBooth();
   state.scene = scene;
   if (scene === 'visuals') {
     if (!visFrame.getAttribute('src')) visFrame.src = 'visuals/index.html';
@@ -396,10 +396,43 @@ async function setScene(scene) {
     if (!state.paused) await pause(false, true);
     document.body.classList.add('visuals'); visFrame.focus(); showVisBack();
   } else {
-    document.body.classList.remove('visuals'); visBack.classList.remove('on'); window.focus();
+    document.body.classList.remove('visuals'); visBack.classList.remove('on'); window.focus(); cueFlash();
+    if (!boothEntered) { state.paused = false; return enterBooth(); } // first time in the booth: no countdown needed
     if (state.visKeptPause) UI.setModal('pause'); else await resume();
   }
 }
+
+// the booth's camera and "continue where u left off?" wait until someone picks the booth
+let boothEntered = false;
+async function enterBooth() {
+  if (boothEntered) return; boothEntered = true;
+  await restore();
+  try { const p = await navigator.permissions.query({ name: 'camera' }); if (p.state === 'granted') start(); } catch { /* ask on click */ }
+}
+
+// ---------- main menu ----------
+const boothCue = $('#booth-cue');
+let cueT = 0;
+function cueFlash() { boothCue.classList.add('on'); clearTimeout(cueT); cueT = setTimeout(() => boothCue.classList.remove('on'), 3000); }
+addEventListener('mousemove', () => { if (state.scene === 'booth' && !menuOpen()) cueFlash(); });
+boothCue.addEventListener('click', () => setScene('visuals'));
+const menuOpen = () => document.body.classList.contains('menu');
+async function openMenu() {
+  if (menuOpen()) return;
+  if (host.isOpen) host.escape();
+  UI.closePanels(); document.body.classList.add('menu');
+  if (state.scene === 'booth' && boothEntered && !state.paused) { state.menuPaused = true; await pause(false, true); }
+}
+async function chooseScene(scene) {
+  if (!menuOpen()) return;
+  document.body.classList.remove('menu');
+  if (scene === 'visuals') { state.menuPaused = false; return setScene('visuals'); }
+  if (state.scene === 'visuals') return setScene('booth');
+  if (!boothEntered) return enterBooth();
+  if (state.menuPaused) { state.menuPaused = false; await resume(); }
+  cueFlash();
+}
+document.querySelectorAll('#menu .card').forEach(b => b.addEventListener('click', () => chooseScene(b.dataset.scene)));
 const toggleScene = () => setScene(state.scene === 'visuals' ? 'booth' : 'visuals');
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.camOn && !state.paused) pause(true);
@@ -464,8 +497,9 @@ function applyView() {
 onConfig(() => { applyView(); if (tracker.status === 'ready') tracker.ensureSlots(cfg.players.max); if (cfg.photos.ai && state.camOn) upscaler.ensure().catch(() => {}); pump(); });
 
 // ---------- host ----------
+$('#slide').addEventListener('click', () => host.openGallery());
 const host = setupHost({
-  cameras: () => tracker.cameras(), switchCamera, togglePause, toggleScene, clear: () => UI.press($('#clear')),
+  cameras: () => tracker.cameras(), switchCamera, togglePause, toggleScene, openMenu, clear: () => UI.press($('#clear')),
   endPlayers: () => players.clearAll(), event: () => state.event, say: UI.say, photoDeleted,
   endDay: async () => { await saveState(); state.event = today() + '-' + newId(3); await kvSet('event', state.event); state.photosThisEvent = 0; freshStart(); refreshSlides(); UI.say('fresh event day ✨'); },
   health: () => ({ fps: tracker.fps, mode: tracker.mode, players: players.list.length, people: tracker.people.length, light: tracker.light, camOn: state.camOn,
@@ -483,12 +517,14 @@ $('#dot').addEventListener('click', togglePause);
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input, select, textarea')) return;
   const k = e.key.toLowerCase();
+  if (menuOpen()) { if (k === '1' || k === 'enter') chooseScene('booth'); else if (k === '2') chooseScene('visuals'); return; }
   if (restoreKeys && UI.ui.modal === 'restore' && restoreKeys[k]) { restoreKeys[k](); return; }
   if (k === 'escape') { if (host.isOpen) host.escape(); else UI.closeModal(); return; }
   if (k === ' ') { e.preventDefault(); togglePause(); }
   else if (k === 'h') host.toggle();
   else if (k === 'g') host.toggleGallery();
   else if (k === 'b') toggleScene();
+  else if (k === 'm') openMenu();
   else if (host.isOpen) return;
   else if (k === 'c') UI.press($('#clear'));
   else if (k === 'u') board.undo(null);
@@ -508,8 +544,9 @@ async function boot() {
   refreshSlides();
   players.join(0, 'mouse', performance.now()); players.events.length = 0; // mouse draws until the camera starts
   if (cfg.screen.howto !== 'off') UI.panel('howto', true, cfg.screen.howto === 'pinned' ? 0 : 10000);
-  await restore();
-  try { const p = await navigator.permissions.query({ name: 'camera' }); if (p.state === 'granted') start(); } catch { /* ask on click */ }
+  const skip = new URLSearchParams(location.search).get('scene'); // ?scene=booth or ?scene=visuals skips the menu
+  if (skip === 'visuals') setScene('visuals'); else if (skip === 'booth' || new URLSearchParams(location.search).has('test')) enterBooth();
+  else document.body.classList.add('menu');
   pump(); dot();
   requestAnimationFrame(frame);
 }
