@@ -25,7 +25,9 @@ export function compose({ frame, board, view, scale = SCALE }) {
     x.restore();
     x.fillStyle = 'rgba(247,239,223,.18)'; x.fillRect(0, 0, w, h); // same light paper wash as on screen
   }
-  board.renderTo(x, w, h);
+  const layer = document.createElement('canvas'); layer.width = w; layer.height = h;
+  board.renderTo(layer.getContext('2d'), w, h); // erasing cuts the doodle layer only
+  x.drawImage(layer, 0, 0);
   drawFrame(x, w, h);
   return c;
 }

@@ -55,6 +55,7 @@ export class Players {
       hands: [newHand(0), newHand(1)], brush: { color: SLOT_COLORS[slot % SLOT_COLORS.length], size: cfg.drawing.size, type: cfg.drawing.brush },
       held: null, joinedAt: now };
     if (p.brush.color === TANGERINE && slot > 2) p.brush.color = COBALT;
+    p.hands[0].brush = p.brush; p.hands[1].brush = { ...p.brush }; // each hand can pick its own colour
     this.list.push(p); this.list.sort((a, b) => a.slot - b.slot);
     this.events.push({ type: 'join', player: p });
     return p;

@@ -148,3 +148,6 @@ body.cam .hostonly { opacity: .55; }
 #debug { position: fixed; left: 30px; bottom: 6px; font: 12px ui-monospace, monospace; color: var(--paper); background: rgba(31,53,179,.85); padding: 6px 8px; display: none; white-space: pre; z-index: 10; pointer-events: none; }
 body.debug #debug { display: block; }
 body.modal-open #bottom, body.modal-open #tools, body.modal-open .tab, body.modal-open .panel { visibility: hidden; }
+
+#brush .who { margin: 0 0 1vh; font-size: 1.7vh; opacity: .8; }
+#brush .who .dot { display: inline-block; width: 1.6vh; height: 1.6vh; border-radius: 50%; vertical-align: middle; border: 2px solid var(--cobalt, #1F35B3); }

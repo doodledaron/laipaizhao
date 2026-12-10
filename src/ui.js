@@ -79,11 +79,12 @@ export const isOpen = id => $('#' + id).classList.contains('on');
 export function closePanels() { ['brush', 'drawer'].forEach(id => panel(id, false)); if (cfg.screen.howto !== 'pinned') panel('howto', false); }
 export function poke(id, ms) { if (isOpen(id)) panel(id, true, ms); } // keep a panel open while someone uses it
 
-// brush panel: whose brush it shows = the last player who opened it
-export let brushOwner = null;
-export function openBrush(player) { brushOwner = player; renderBrush(); panel('brush', true, 6000); }
+// brush panel: shows the brush of the last hand that used it (each hand has its own)
+export let brushOwner = null, brushHand = null;
+export function openBrush(player, hand = null) { brushOwner = player; brushHand = hand && hand.brush ? hand : null; renderBrush(); panel('brush', true, 6000); }
 export function renderBrush() {
-  const b = brushOwner ? brushOwner.brush : { size: cfg.drawing.size, color: COLORS[0].c, type: cfg.drawing.brush };
+  const b = brushHand ? brushHand.brush : brushOwner ? brushOwner.brush : { size: cfg.drawing.size, color: COLORS[0].c, type: cfg.drawing.brush };
+  const who = $('#brush-who'); if (who) who.innerHTML = `${brushOwner ? brushOwner.name + ' · ' : ''}tap with the hand you want to colour ✋ <span class="dot" style="background:${b.color}"></span>`;
   $('#sizes').innerHTML = Object.keys(SIZES).map(k => `<button class="opt ${b.size === k ? 'sel' : ''}" data-dwell data-act="size" data-v="${k}"><span class="dot" style="width:${1 + SIZES[k] * 1.1}vh;height:${1 + SIZES[k] * 1.1}vh"></span>&nbsp;${k}</button>`).join('');
   $('#colors').innerHTML = COLORS.map(c => `<button class="opt swatch ${b.color === c.c ? 'sel' : ''}" data-dwell data-act="color" data-v="${c.c}" title="${c.name}"><span style="background:${c.c}"></span></button>`).join('');
   $('#brushes').innerHTML = cfg.drawing.brushes.map(k => `<button class="opt ${b.type === k ? 'sel' : ''}" data-dwell data-act="brush" data-v="${k}">${k}</button>`).join('');

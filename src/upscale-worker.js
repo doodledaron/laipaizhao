@@ -1,11 +1,12 @@
 // Background worker: 2x AI upscale of the camera frame with ESRGAN-slim (TensorFlow.js, offline).
 // Works tile by tile so memory stays small; the main thread keeps tracking hands meanwhile.
-// Every tile has the same 512x512 shape (edges padded), so the GPU compiles its shaders once at
-// start-up and each photo then takes about 2 s instead of 10-20 s.
+// Every tile has the same 384x384 shape (edges padded), so the GPU compiles its shaders once at
+// start-up and each photo then takes a few seconds instead of 10-20 s.
+// Not bigger: at 512 the WebGL backend silently returns garbage (all black photos).
 
 importScripts('../vendor/tfjs/tf.min.js');
 
-const PAD = 8, SIZE = 512, TILE = SIZE - 2 * PAD;
+const PAD = 8, SIZE = 384, TILE = SIZE - 2 * PAD;
 let model = null, backend = '';
 
 async function init() {
@@ -38,6 +39,11 @@ onmessage = async e => {
       } }
       const res = tf.tidy(() => model.predict(tf.tensor4d(f, [1, SIZE, SIZE, 3])));
       const r = await res.data(); res.dispose();
+      // safety: a tile that came back near-black from a non-black input means the GPU went wrong
+      let inMax = 0, outMax = 0;
+      for (let i = 0; i < f.length; i += 97) inMax = Math.max(inMax, f[i]);
+      for (let i = 0; i < r.length; i += 97) outMax = Math.max(outMax, r[i]);
+      if (inMax > 30 && outMax < inMax * 0.25) throw new Error('upscale output looks wrong, keeping the original');
       const cw = Math.min(TILE, bw - tx), ch = Math.min(TILE, bh - ty), rw = SIZE * 2;
       for (let y = 0; y < ch * 2; y++) for (let x = 0; x < cw * 2; x++) {
         const s3 = ((PAD * 2 + y) * rw + PAD * 2 + x) * 3, d = ((ty * 2 + y) * ow + tx * 2 + x) * 4;

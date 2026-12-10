@@ -86,7 +86,7 @@ function drawWith(player, h, type, pt) {
   if (!h.stroke || h.stroke.type !== type || jump) {
     endStroke(h);
     h.stroke = type === 'erase' ? board.begin(player.slot, { type: 'erase', r: cfg.gestures.eraser / 800 })
-      : board.begin(player.slot, { type: 'stroke', color: player.brush.color, size: player.brush.size, brush: player.brush.type });
+      : board.begin(player.slot, { type: 'stroke', color: (h.brush || player.brush).color, size: (h.brush || player.brush).size, brush: (h.brush || player.brush).type });
   }
   board.add(h.stroke, pt.x, pt.y); h.last = pt;
 }
@@ -143,7 +143,7 @@ function update(dt, now) {
   if (state.camOn && idle > cfg.players.idleReset * 1000 && (!board.empty || state.strip.length)) freshStart();
 }
 function stampHeld(pl, pt, h) {
-  board.stamp(pl.slot, pl.held.id, pt.x, pt.y, pl.brush.size, (Math.random() - 0.5) * 0.3);
+  board.stamp(pl.slot, pl.held.id, pt.x, pt.y, (h && h.brush || pl.brush).size, (Math.random() - 0.5) * 0.3);
   pl.held = null; sfx('pop'); if (h) h.lock = h.g;
 }
 function freshStart() {
@@ -190,7 +190,7 @@ function drawCursors(now) {
     if (h.dwellT > 0 && h.dwellEl) ring(pt.x, pt.y, 40 * S, h.dwellT / UI.ui.holdMs(h.dwellEl), pl.ring, 8);
     if (UI.ui.modal || state.busy) { emoji('✋', pt.x, pt.y, 50 * S); continue; }
     if (pl.held && pl.held.side === h.side) {
-      const s = STICKERS.find(q => q.id === pl.held.id), size = STICKER_BASE * SIZES[pl.brush.size] * H;
+      const s = STICKERS.find(q => q.id === pl.held.id), size = STICKER_BASE * SIZES[(h.brush || pl.brush).size] * H;
       uctx.globalAlpha = 0.85;
       if (s.word) { uctx.font = `${size * 0.42}px ${s.font}`; uctx.fillStyle = s.color; uctx.textAlign = 'center'; uctx.textBaseline = 'middle'; uctx.fillText(s.word, pt.x, pt.y); uctx.textBaseline = 'alphabetic'; }
       else { const im = stickerImage(s.id); if (im.complete && im.naturalWidth) { const ar = im.naturalWidth / im.naturalHeight; uctx.drawImage(im, pt.x - size * ar / 2, pt.y - size / 2, size * ar, size); } }
@@ -198,14 +198,14 @@ function drawCursors(now) {
       if (h.stillT > 0) ring(pt.x, pt.y, size * 0.6, h.stillT / cfg.gestures.placeHold, pl.ring, 6);
       continue;
     }
-    if (h.g === 'point') drawCrayon(uctx, pl.brush.color, h.tip.x - Math.cos(2.3) * 65 * S, h.tip.y - Math.sin(2.3) * 65 * S, 2.3, 1.7 * S);
+    if (h.g === 'point') drawCrayon(uctx, (h.brush || pl.brush).color, h.tip.x - Math.cos(2.3) * 65 * S, h.tip.y - Math.sin(2.3) * 65 * S, 2.3, 1.7 * S);
     else if (h.g === 'fist') {
       uctx.fillStyle = 'rgba(247,239,223,.35)'; uctx.beginPath(); uctx.arc(h.palm.x, h.palm.y, eraserR(), 0, Math.PI * 2); uctx.fill();
       uctx.setLineDash([10 * S, 8 * S]); uctx.strokeStyle = COBALT; uctx.lineWidth = 3 * S; uctx.stroke(); uctx.setLineDash([]);
       emoji('🧽', h.palm.x, h.palm.y, 40 * S);
     } else if (h.g === 'palm') {
       emoji('✋', h.palm.x, h.palm.y, 52 * S);
-      uctx.fillStyle = pl.brush.color; uctx.strokeStyle = COBALT; uctx.lineWidth = 2 * S;
+      uctx.fillStyle = (h.brush || pl.brush).color; uctx.strokeStyle = COBALT; uctx.lineWidth = 2 * S;
       uctx.beginPath(); uctx.arc(h.palm.x + 30 * S, h.palm.y + 30 * S, 10 * S, 0, Math.PI * 2); uctx.fill(); uctx.stroke();
     } else if (h.g === 'thumb') { emoji('👍', h.palm.x, h.palm.y, 52 * S); ring(h.palm.x, h.palm.y, 44 * S, h.thumbT / cfg.gestures.thumbHold); }
     else { uctx.strokeStyle = PAPER; uctx.lineWidth = 4 * S; uctx.beginPath(); uctx.arc(h.palm.x, h.palm.y, 16 * S, 0, Math.PI * 2); uctx.stroke(); uctx.strokeStyle = pl.ring; uctx.lineWidth = 2 * S; uctx.stroke(); }
@@ -319,15 +319,17 @@ async function refreshSlides() { UI.setSlides((await allPhotos()).filter(p => p.
 const first = () => players.list[0] || null;
 UI.onAct('howto-close', () => UI.panel('howto', false));
 UI.onAct('howto-open', () => UI.panel('howto', true, cfg.screen.howto === 'pinned' ? 0 : 12000));
-UI.onAct('brush-open', pl => UI.openBrush(pl || first()));
+UI.onAct('brush-open', (pl, h) => UI.openBrush(pl || first(), h));
 UI.onAct('brush-close', () => UI.panel('brush', false));
-function setBrush(pl, key, v) {
-  const target = pl || UI.brushOwner || first(); if (!target) return;
-  target.brush[key] = v; if (target !== UI.brushOwner) UI.openBrush(target); else UI.renderBrush(); UI.poke('brush', 6000);
+// the hand that taps an option gets it, so left and right hands can draw in different colours
+function setBrush(pl, h, key, v) {
+  const owner = pl || UI.brushOwner || first(); if (!owner) return;
+  const b = (h && h.brush) || (pl ? owner.brush : UI.brushHand?.brush || owner.brush);
+  b[key] = v; UI.openBrush(owner, h && h.brush ? h : pl ? null : UI.brushHand); UI.poke('brush', 6000);
 }
-UI.onAct('size', (pl, h, el) => setBrush(pl, 'size', el.dataset.v));
-UI.onAct('color', (pl, h, el) => setBrush(pl, 'color', el.dataset.v));
-UI.onAct('brush', (pl, h, el) => setBrush(pl, 'type', el.dataset.v));
+UI.onAct('size', (pl, h, el) => setBrush(pl, h, 'size', el.dataset.v));
+UI.onAct('color', (pl, h, el) => setBrush(pl, h, 'color', el.dataset.v));
+UI.onAct('brush', (pl, h, el) => setBrush(pl, h, 'type', el.dataset.v));
 UI.onAct('drawer-open', () => UI.panel('drawer', true, 12000));
 UI.onAct('drawer-close', () => UI.panel('drawer', false));
 UI.onAct('pick', (pl, h, el) => {
