@@ -357,11 +357,11 @@ UI.onAct('viewer-save', async () => { const p = await getPhoto(UI.viewingId()); 
 function photoDeleted(id) { UI.removeThumb(id); state.strip = state.strip.filter(x => x !== id); refreshSlides(); saveState(); }
 
 // ---------- pause / continue ----------
-async function pause(auto = false) {
+async function pause(auto = false, quiet = false) {
   if (state.paused) return;
   state.paused = true; state.autoPaused = auto;
   players.list.forEach(p => p.hands.forEach(endStroke));
-  tracker.stopCamera(); UI.setModal('pause'); saveState(); dot();
+  tracker.stopCamera(); if (!quiet) UI.setModal('pause'); saveState(); dot();
 }
 async function resume() {
   if (!state.paused) return;
@@ -372,6 +372,35 @@ async function resume() {
   players.list.forEach(p => p.hands.forEach(resetHand)); dot();
 }
 const togglePause = () => (state.paused ? resume() : pause());
+
+// ---------- scene: the photo booth or the projector visuals ----------
+// B (or the host panel) flips between them. The booth pauses (camera off) while the visuals play,
+// and the visuals stay loaded in the background, so their music link survives every switch.
+const visFrame = $('#visuals'), visBack = $('#vis-back');
+state.scene = 'booth';
+let visHideT = 0;
+function showVisBack() { visBack.classList.add('on'); clearTimeout(visHideT); visHideT = setTimeout(() => visBack.classList.remove('on'), 3000); }
+visFrame.addEventListener('load', () => {
+  const w = visFrame.contentWindow; // same origin, so the booth can listen to keys and the mouse inside it
+  w.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'b') { e.preventDefault(); setScene('booth'); } });
+  w.addEventListener('mousemove', showVisBack);
+});
+visBack.addEventListener('click', () => setScene('booth'));
+async function setScene(scene) {
+  if (scene === state.scene) return;
+  state.scene = scene;
+  if (scene === 'visuals') {
+    if (!visFrame.getAttribute('src')) visFrame.src = 'visuals/index.html';
+    if (host.isOpen) host.escape();
+    UI.closePanels(); state.visKeptPause = state.paused;
+    if (!state.paused) await pause(false, true);
+    document.body.classList.add('visuals'); visFrame.focus(); showVisBack();
+  } else {
+    document.body.classList.remove('visuals'); visBack.classList.remove('on'); window.focus();
+    if (state.visKeptPause) UI.setModal('pause'); else await resume();
+  }
+}
+const toggleScene = () => setScene(state.scene === 'visuals' ? 'booth' : 'visuals');
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.camOn && !state.paused) pause(true);
   else if (!document.hidden && state.autoPaused) resume();
@@ -436,7 +465,7 @@ onConfig(() => { applyView(); if (tracker.status === 'ready') tracker.ensureSlot
 
 // ---------- host ----------
 const host = setupHost({
-  cameras: () => tracker.cameras(), switchCamera, togglePause, clear: () => UI.press($('#clear')),
+  cameras: () => tracker.cameras(), switchCamera, togglePause, toggleScene, clear: () => UI.press($('#clear')),
   endPlayers: () => players.clearAll(), event: () => state.event, say: UI.say, photoDeleted,
   endDay: async () => { await saveState(); state.event = today() + '-' + newId(3); await kvSet('event', state.event); state.photosThisEvent = 0; freshStart(); refreshSlides(); UI.say('fresh event day ✨'); },
   health: () => ({ fps: tracker.fps, mode: tracker.mode, players: players.list.length, people: tracker.people.length, light: tracker.light, camOn: state.camOn,
@@ -459,6 +488,7 @@ addEventListener('keydown', e => {
   if (k === ' ') { e.preventDefault(); togglePause(); }
   else if (k === 'h') host.toggle();
   else if (k === 'g') host.toggleGallery();
+  else if (k === 'b') toggleScene();
   else if (host.isOpen) return;
   else if (k === 'c') UI.press($('#clear'));
   else if (k === 'u') board.undo(null);

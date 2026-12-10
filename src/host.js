@@ -34,6 +34,7 @@ export function setupHost(api) {
   root.innerHTML = `<div id="host"><div class="box"><div><button class="ghost close" data-h="close">close (Esc)</button>
     <h2>laipaizhao<b>!</b> host panel</h2><div id="h-form"></div></div>
     <div><h3>live</h3><div class="health" id="h-health"></div><h3>actions</h3><div class="act">
+      <button data-h="visuals">switch to visuals / booth (B)</button>
       <button data-h="pause">pause / continue (Space)</button>
       <button data-h="gallery">open gallery (G)</button>
       <button data-h="clear" class="warn">clear the drawing</button>
@@ -112,6 +113,7 @@ V camera/paper · N next camera · Tab end players · D debug · Esc close</div>
     const b = e.target.closest('[data-h]'); if (!b) return;
     const a = b.dataset.h;
     if (a === 'close') close();
+    else if (a === 'visuals') api.toggleScene();
     else if (a === 'pause') api.togglePause();
     else if (a === 'gallery') { close(); openGallery(); }
     else if (a === 'clear') api.clear();

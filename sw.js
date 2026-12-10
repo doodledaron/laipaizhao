@@ -1,8 +1,8 @@
 // Offline cache: everything the booth needs is stored on first load. Files come from the local
 // server when it is running (so updates show at once) and from this cache when it is not.
-const CACHE = 'laipaizhao-v7';
+const CACHE = 'laipaizhao-v8';
 const CORE = [
-  './', 'index.html', 'css/app.css',
+  './', 'index.html', 'css/app.css', 'visuals/index.html',
   'src/main.js', 'src/config.js', 'src/store.js', 'src/board.js', 'src/tracker.js', 'src/players.js', 'src/ui.js',
   'src/photo.js', 'src/upscale-worker.js', 'src/share.js', 'src/host.js',
   'vendor/qrcode/qrcode.js', 'vendor/tfjs/tf.min.js', 'vendor/mediapipe/vision_bundle.mjs',

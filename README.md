@@ -26,9 +26,19 @@ Controls sit on the screen edges so the middle is only for drawing: **brushes** 
 **undo** and **clear all** (right; clear needs a 1.5 s hold and can be undone for 6 s), **photo strip** and
 **snap** (bottom). Hover a photo in the strip to see it big with its QR code.
 
+## Two scenes: booth and visuals
+
+Press **`B`** (or *switch to visuals / booth* in the host panel) to flip between the photo booth and the
+**projector visuals** (the audio-reactive doodle wall from `visuals/`). The booth pauses and turns the camera off
+while the visuals play; press `B` again (or move the mouse and click *back to laipaizhao!*) to return with a 3-2-1.
+The visuals stay loaded in the background, so their music connection survives every switch. Their own keys
+(`L`/`D`/`A` light/dark/auto, `-`/`+` speed, `,`/`.` amount, `H` info) work while they're showing.
+
+The goodnosh partner photos in `visuals/assets/partner/` are not in the public repo.
+
 ## Host keys
 
-`Space` pause / continue · `H` host panel · `G` gallery · `C` clear · `U` undo · `P` snap ·
+`Space` pause / continue · `B` booth / visuals · `H` host panel · `G` gallery · `C` clear · `U` undo · `P` snap ·
 `V` camera / paper view · `N` next camera · `Tab` end all players · `D` debug · `Esc` close.
 Or click the small dot in the bottom-left corner to pause.
 

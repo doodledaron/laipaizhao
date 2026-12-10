@@ -151,3 +151,12 @@ body.modal-open #bottom, body.modal-open #tools, body.modal-open .tab, body.moda
 
 #brush .who { margin: 0 0 1vh; font-size: 1.7vh; opacity: .8; }
 #brush .who .dot { display: inline-block; width: 1.6vh; height: 1.6vh; border-radius: 50%; vertical-align: middle; border: 2px solid var(--cobalt, #1F35B3); }
+
+/* ---------- projector visuals scene ---------- */
+#visuals { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 40; display: none; background: var(--paper); }
+body.visuals #visuals { display: block; }
+#vis-back { position: fixed; top: 2vh; right: 2vh; z-index: 41; display: none; opacity: 0; transition: opacity .3s;
+  font: 600 1.8vh system-ui, sans-serif; color: var(--cobalt); background: var(--paper); border: 2px solid var(--cobalt); padding: 1vh 1.6vh; cursor: pointer; }
+#vis-back kbd { font: inherit; border: 1px solid currentColor; padding: 0 .5vh; margin-left: .6vh; }
+body.visuals #vis-back { display: block; }
+body.visuals #vis-back.on { opacity: 1; }

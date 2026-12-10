@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>visuals · laipaizhao!</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Varesco;src:url("../assets/fonts/varesco.woff2")}
+@font-face{font-family:Cheesay;src:url("../assets/fonts/cheesay-bold.woff2");size-adjust:165%}
+@font-face{font-family:"DM Sans";src:url("../assets/fonts/DMSans-Variable.ttf");font-weight:100 1000}
+:root{--paper:#F7EFDF;--scrap:#ECE0C8;--cobalt:#1F35B3;--pink:#E4566A;--tang:#E8792B;--night:#10173F;--fade:3.5s}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--paper);transition:background-color var(--fade) ease;font-family:"DM Sans",sans-serif;cursor:none}
+body.dark{background:var(--night)}
+body.cursor{cursor:default}
+
+/* background layers */
+.dots{position:fixed;inset:0;background-image:radial-gradient(rgba(31,53,179,.09) 1.3px,transparent 1.6px);background-size:3.2vh 3.2vh;transition:opacity var(--fade)}
+body.dark .dots{opacity:0}
+.glow{position:fixed;inset:-10%;opacity:0;transition:opacity var(--fade);
+  background:radial-gradient(ellipse 60% 50% at 70% 75%,rgba(228,86,106,.20),transparent 70%),
+             radial-gradient(ellipse 55% 60% at 15% 20%,rgba(31,53,179,.55),transparent 70%)}
+body.dark .glow{opacity:1}
+.stars{position:fixed;inset:0;opacity:0;transition:opacity var(--fade)}
+body.dark .stars{opacity:1}
+.stars i{position:absolute;width:.35vh;height:.35vh;border-radius:50%;background:var(--paper);animation:tw 4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.1}50%{opacity:.85}}
+
+#stage{position:fixed;inset:0;overflow:hidden}
+.it{position:absolute;left:0;top:0;will-change:transform;transform-origin:center;backface-visibility:hidden}
+
+/* day/night image pairs (doodles + figures) */
+.pair{position:relative;display:block}
+.pair img{display:block;height:100%;transition:opacity var(--fade);will-change:opacity}
+.pair img.n{position:absolute;left:0;top:0;opacity:0}
+body.dark .pair img.n{opacity:1}
+body.dark .pair img.d{opacity:0}
+
+/* kombucha bottle stickers */
+.k-sticker img{display:block;filter:drop-shadow(.4vh 0 0 #fff) drop-shadow(-.4vh 0 0 #fff) drop-shadow(0 .4vh 0 #fff) drop-shadow(0 -.4vh 0 #fff)}
+
+/* torn paper word scraps */
+.scrap{position:relative;display:inline-block;padding:2.6vh 4.4vh 2.2vh;white-space:nowrap}
+.scrap>img{position:absolute;inset:0;width:100%;height:100%}
+.scrap>span{position:relative}
+.vw{font-family:Varesco;color:var(--cobalt);font-size:5.4vh;line-height:1}
+.vw.pop{color:var(--pink);text-shadow:-.45vh .45vh 0 var(--cobalt)}
+.note{font-family:Cheesay;color:var(--pink);font-size:4.2vh;line-height:1}
+
+/* magazine cut-outs */
+.ransom{white-space:nowrap}
+.ransom b{display:inline-block;padding:.5vh 1vh;margin:0 .25vh;font-size:6vh;line-height:1;box-shadow:.3vh .4vh 0 rgba(0,0,0,.12)}
+.label{display:inline-block;padding:1.2vh 2.2vh;background:var(--cobalt);color:var(--paper);font:800 3.4vh/1 "DM Sans";letter-spacing:.25vh;white-space:nowrap;box-shadow:.4vh .5vh 0 rgba(0,0,0,.12)}
+.label.pink{background:var(--pink)}
+body.dark .label{box-shadow:0 0 0 .35vh var(--paper)}
+
+/* photo on torn sheet, with tape */
+.photo{position:relative}
+.photo>img.sheet{position:absolute;inset:0;width:100%;height:100%}
+.photo>img.ph{position:absolute;left:9%;top:8%;width:82%;height:80%;object-fit:cover}
+.photo>img.tape{position:absolute;left:28%;top:-5%;width:44%;transform:rotate(-4deg);opacity:.95}
+
+/* corner badge */
+.badge{position:fixed;left:3.4vh;bottom:3vh;z-index:500;display:flex;align-items:flex-end;gap:2.4vh}
+.badge .ttl{font-family:Varesco;font-size:6.4vh;line-height:.9;color:var(--pink);text-shadow:-.5vh .5vh 0 var(--cobalt);transition:color var(--fade),text-shadow var(--fade)}
+body.dark .badge .ttl{color:var(--paper);text-shadow:-.5vh .5vh 0 var(--pink)}
+.badge .sub{font:600 1.9vh/1.3 "DM Sans";color:var(--cobalt);margin-top:1vh;transition:color var(--fade)}
+body.dark .badge .sub{color:var(--paper)}
+.badge .logos{display:flex;align-items:center;gap:1.6vh;margin-top:1.2vh}
+.badge .logos .lp{position:relative;height:4.2vh}
+.badge .logos .lp img{height:4.2vh;display:block;transition:opacity var(--fade)}
+.badge .logos .lp img.n{position:absolute;left:0;top:0;opacity:0}
+body.dark .badge .logos .lp img.n{opacity:1}
+body.dark .badge .logos .lp img.d{opacity:0}
+.badge .logos .gn{height:6vh}
+.badge .x{font:700 2vh "DM Sans";color:var(--pink)}
+.badge .card{background:var(--paper);padding:2.2vh 3vh 2vh;border-radius:1.4vh;box-shadow:0 0 0 .35vh var(--cobalt);transition:background-color var(--fade),box-shadow var(--fade)}
+body.dark .badge .card{background:var(--night);box-shadow:0 0 0 .35vh var(--paper)}
+
+/* HUD + start screen */
+#hud{position:fixed;right:2vh;bottom:2vh;z-index:900;font:600 13px/1.4 "DM Sans";color:var(--cobalt);background:rgba(247,239,223,.92);border:2px solid var(--cobalt);border-radius:10px;padding:10px 12px;width:330px;box-sizing:border-box;opacity:0;transition:opacity .4s}
+#hud.on{opacity:1}
+#hud .row{display:flex;justify-content:space-between;gap:12px}
+#hud .bar{height:8px;background:#e0d4bb;border-radius:4px;position:relative;margin:6px 0 4px}
+#hud .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--pink);border-radius:4px}
+#hud .bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--cobalt)}
+#hud .k{opacity:.65;font-weight:500;font-size:11px;margin-top:6px;line-height:1.5}
+#hud .spd{display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding-top:8px;border-top:1.5px dashed rgba(31,53,179,.3)}
+#hud .spd button{width:28px;height:28px;border-radius:8px;border:2px solid var(--cobalt);background:#fff;color:var(--cobalt);font:800 16px/1 "DM Sans";cursor:pointer;padding:0}
+#hud .spd input{flex:1;accent-color:var(--pink);cursor:pointer}
+#hud .spd b{min-width:42px;text-align:right}
+#hud .spd span{min-width:50px}
+#start{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(247,239,223,.7);cursor:default}
+#start .box{background:var(--paper);border:3px solid var(--cobalt);border-radius:18px;padding:34px 40px;max-width:620px;box-shadow:-10px 10px 0 var(--pink)}
+#start h1{font-family:Varesco;font-weight:400;font-size:52px;margin:0 0 4px;color:var(--pink);text-shadow:-4px 4px 0 var(--cobalt)}
+#start p{color:var(--cobalt);margin:8px 0;font-size:16px;line-height:1.45}
+#start .btns{display:grid;gap:10px;margin:18px 0 10px}
+#start button{font:700 17px "DM Sans";padding:14px 18px;border-radius:12px;border:2.5px solid var(--cobalt);background:#fff;color:var(--cobalt);cursor:pointer;text-align:left}
+#start button.main{background:var(--cobalt);color:var(--paper)}
+#start button small{display:block;font-weight:500;font-size:13px;opacity:.8;margin-top:2px}
+#start .msg{color:var(--pink);font-weight:700;min-height:1.2em}
+#start.hide{display:none}
+</style>
+</head>
+<body>
+<div class="dots"></div>
+<div class="glow"></div>
+<div class="stars" id="stars"></div>
+<div id="stage"></div>
+
+<div class="badge">
+  <div class="card">
+    <div class="ttl">dear future me</div>
+    <div class="sub">a vision board jam · sat 12 dec</div>
+    <div class="logos">
+      <span class="lp"><img class="d" src="assets/laidoodle-lockup-horizontal.png" alt="laidoodle"><img class="n" src="doodles-night/laidoodle-lockup-cream.png" alt=""></span>
+      <span class="x">×</span>
+      <img class="gn" src="assets/partner/goodnosh-logo-green.png" alt="goodnosh">
+    </div>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="row"><span id="hSrc">no audio</span><span id="hMode">light · auto</span></div>
+  <div class="bar"><i id="hBar"></i><u id="hThr"></u></div>
+  <div class="row"><span>mood <b id="hMood">–</b></span><span>energy <b id="hEn">–</b></span><span>bpm-ish <b id="hBpm">–</b></span></div>
+  <div class="spd"><span>speed</span><button id="sDn" title="slower (−)">−</button><input id="sRange" type="range" min="0.1" max="3" step="0.05"><button id="sUp" title="faster (+)">+</button><b id="sVal">1×</b></div>
+  <div class="spd" style="border-top:0;padding-top:0;margin-top:2px"><span>amount</span><button id="dDn" title="fewer (,)">−</button><input id="dRange" type="range" min="6" max="40" step="1"><button id="dUp" title="more (.)">+</button><b id="dVal">22</b></div>
+  <div class="k">− / + speed · 0 reset · , / . amount · L light · D dark · A auto · [ ] threshold · F fullscreen · H keep this on</div>
+</div>
+
+<div id="start">
+  <div class="box">
+    <h1>dear future me</h1>
+    <p>Projector visuals that follow the music. Chill songs fade to <b>night mode</b>, upbeat songs bring back <b>day mode</b>.</p>
+    <div class="btns">
+      <button class="main" id="bTab">🎧 Listen to the music tab<small>Pick the YouTube Music tab under “Chrome Tab” and keep “Also share tab audio” on</small></button>
+    </div>
+    <p style="font-size:14px;opacity:.8">Press F for fullscreen. Move the mouse to see the tuning panel.</p>
+    <div class="msg" id="msg"></div>
+  </div>
+</div>
+
+<script>
+const A='assets/', NIGHT='doodles-night/', PH='assets/partner/';
+const Q=new URLSearchParams(location.search);
+const R=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const stage=document.getElementById('stage');
+const vh=()=>innerHeight/100;
+
+/* ---------- content ---------- */
+const WORDS=['slow mornings','more art','travel','say yes','new city','read more','glow up','home','be brave','dream big','soft life','learn','make things','friends','rest','bloom','go outside','more play','sunsets','be kind','adventure','calm','grow','create','explore','joy','balance','dear future me'];
+const NOTES=['u got this','2027, here we come','trust the process','more yap','one sip at a time','proud of u','start small','keep going','note to self','less scroll, more life','ur doing great','main character era'];
+const RANSOM=['2027','dream','yes!','grow','joy','go','plan','wow'];
+const LABELS=['GOALS','NEW YEAR','BIG DREAMS','SELF CARE','THIS YEAR','MAKE IT HAPPEN','VISION','ME TIME','LEVEL UP'];
+const DOODLES_DAY=['star','heart','sparkle','squiggle','arrow','circle-it','dots-cluster','dots-three-sizes','motion'];
+const DOODLES_NIGHT=['star','star','sparkle','sparkle','heart','dots-cluster','dots-three-sizes','circle-it'];
+const FIGS=['figure-yay','figure-hello','figure-new-idea','figure-doodling','figure-coffee','figure-chatting'];
+const BOTTLES=['blue','yellow','red','green','amber'];
+const PHOTOS=['jars.jpg','jar-single.jpg','scoby.jpg','rounds.jpg','bottle-blue.jpg','bottle-yellow.jpg','bottle-red.jpg'];
+const RANSOM_STYLES=[['#1F35B3','#F7EFDF','Varesco'],['#E4566A','#F7EFDF','"DM Sans"'],['#fff','#111','Georgia'],['#ECE0C8','#1F35B3','"DM Sans"'],['#F7EFDF','#E4566A','Georgia'],['#111','#F7EFDF','"DM Sans"']];
+// how often each kind appears, by mode
+const WEIGHTS={light:{word:3,note:2,ransom:1.6,label:1.4,sticker:2.6,doodle:3,figure:2.2,photo:1.2},
+               dark: {word:3,note:2.2,ransom:1,label:.8,sticker:1.4,doodle:3.6,figure:1,photo:1}};
+
+function wpick(w){let s=0;for(const k in w)s+=w[k];let r=Math.random()*s;for(const k in w){if((r-=w[k])<=0)return k}return 'doodle'}
+function pair(name,h){return `<span class="pair" style="height:${h}vh"><img class="d" src="${A}Doodle%20marks/${name}.png"><img class="n" src="${NIGHT}${name}.png"></span>`}
+
+// avoid the same words showing twice at once
+function fresh(list){const on=new Set(items.filter(Boolean).map(i=>i.txt));const free=list.filter(w=>!on.has(w));return pick(free.length?free:list)}
+function build(kind){
+  const el=document.createElement('div'); el.className='it k-'+kind;
+  let html='', bouncy=true, spin=0, txt=null;
+  switch(kind){
+    case 'word':{const w=txt=fresh(WORDS); html=`<div class="scrap"><img src="${A}Torn%20paper/Two%20layer/${pick(['torn-tag','torn-strip'])}.png"><span class="vw${Math.random()<.3?' pop':''}">${w}</span></div>`; break}
+    case 'note':{html=`<div class="scrap"><img src="${A}Torn%20paper/One%20layer/torn-tag.png"><span class="note">${txt=fresh(NOTES)}</span></div>`; break}
+    case 'ransom':{const w=txt=fresh(RANSOM); html='<div class="ransom">'+[...w].map(c=>{const s=pick(RANSOM_STYLES); const f=(s[2]==='Varesco'&&!/[a-z]/i.test(c))?'Georgia':s[2]; return `<b style="background:${s[0]};color:${s[1]};font-family:${f};transform:rotate(${R(-9,9)}deg) translateY(${R(-.8,.8)}vh)">${c}</b>`}).join('')+'</div>'; break}
+    case 'label':{html=`<div class="label${Math.random()<.4?' pink':''}">${txt=fresh(LABELS)}</div>`; break}
+    case 'sticker':{html=`<img src="${PH}bottle-${pick(BOTTLES)}-cutout.png" style="height:${R(20,27)}vh">`; spin=1; break}
+    case 'doodle':{const n=pick(mode==='dark'?DOODLES_NIGHT:DOODLES_DAY); html=pair(n,n.startsWith('dots')||n==='squiggle'?R(6,9):R(8,13)); spin=1; break}
+    case 'figure':{html=pair(pick(FIGS),R(17,23)); break}
+    case 'photo':{const w=R(20,25); html=`<div class="photo" style="width:${w}vh;height:${w*1.22}vh"><img class="sheet" src="${A}Torn%20paper/Two%20layer/torn-sheet.png"><img class="ph" src="${PH}${txt=fresh(PHOTOS)}"><img class="tape" src="${A}Torn%20paper/One%20layer/torn-strip.png"></div>`; break}
+  }
+  el.innerHTML=`<div class="in">${html}</div>`;
+  return {el, kind, inner:el.firstChild, bouncy, spin, txt};
+}
+
+/* ---------- floating items ----------
+   The whole collage flows to the right, but each piece wobbles along its own messy path at its own pace,
+   so faster ones catch up with slower ones and they bump softly and bounce apart (bigger pieces push
+   smaller ones around). They bounce off the top/bottom edges and the title card, leave on the right
+   and come back in from the left as a new piece. */
+const items=[];
+// how many pieces float at once (6 to 40). Remembered between visits on this laptop.
+let density=Math.round(clamp(+(Q.get('n')||localStorage.getItem('dfm-density')||22),6,40));
+let mode='light';
+// how much of each piece's box counts for bumping (pictures have see-through edges)
+const HIT={sticker:.72,doodle:.72,figure:.7,photo:.92,word:.9,note:.9,ransom:.92,label:.96};
+const hk=it=>HIT[it.kind]||.9;
+let _badge=null;
+function badgeBox(){ if(!_badge){const r=document.querySelector('.badge .card').getBoundingClientRect(); _badge={cx:r.left+r.width/2,cy:r.top+r.height/2,hx:r.width/2,hy:r.height/2,static:true}} return _badge }
+addEventListener('resize',()=>{_badge=null});
+function clearAt(it,cx,cy){
+  const g=1.5*vh(), hx=it.w*hk(it)/2, hy=it.h*hk(it)/2;
+  for(const o of items){ if(!o||o===it||o.cx===undefined)continue;
+    if(Math.abs(cx-o.cx)<hx+o.w*hk(o)/2+g && Math.abs(cy-o.cy)<hy+o.h*hk(o)/2+g) return false }
+  const b=badgeBox(); if(Math.abs(cx-b.cx)<hx+b.hx+g && Math.abs(cy-b.cy)<hy+b.hy+g) return false;
+  return true;
+}
+function place(it,fromLeft){
+  const W=innerWidth,H=innerHeight;
+  it.sc=R(.88,1.04); it.w0=it.el.offsetWidth; it.h0=it.el.offsetHeight; it.w=it.w0*it.sc; it.h=it.h0*it.sc;
+  it.m=Math.sqrt(it.w*it.h);                       // bigger pieces are heavier
+  it.cruise=R(.45,1.55);                             // some drift a bit faster than others
+  it.wA=R(.6,1.1); it.wRate=R(.12,.32)*(Math.random()<.5?-1:1); it.wP=R(0,6.283);   // personal wobble on top of the flow
+  it.vx=BASE*it.cruise; it.vy=0;
+  it.rot0=R(-10,10); it.rot=it.rot0; it.vr=0; it.pulse=0; it.pt=0; it.born=performance.now()/1000;
+  for(let k=0;k<200;k++){
+    const cx=fromLeft?-it.w*.55-(k%50)*25:R(it.w*.45,W-it.w*.45), cy=R(it.h*.45,H-it.h*.45);
+    if(clearAt(it,cx,cy)){it.cx=cx;it.cy=cy;return true}
+  }
+  return false;
+}
+function spawn(fromLeft){
+  const it=build(wpick(WEIGHTS[mode])); stage.appendChild(it.el);
+  if(!place(it,fromLeft)){ it.el.remove(); return null }    // no room right now, try again a bit later
+  draw(it); return it;
+}
+function draw(it){
+  const s=it.sc*(1+.06*it.pulse);
+  // element is laid out at 0,0 at its unscaled size; move its centre to cx / cy
+  it.el.style.transform=`translate3d(${(it.cx-it.w0/2).toFixed(1)}px,${(it.cy-it.h0/2).toFixed(1)}px,0) rotate(${it.rot.toFixed(2)}deg) scale(${s.toFixed(4)})`;
+}
+// load every picture and font first, so each piece has its real size the moment it appears
+const KEEP=[];
+async function preload(){
+  const urls=[...FIGS.map(f=>A+'Doodle%20marks/'+f+'.png'),...FIGS.map(f=>NIGHT+f+'.png'),
+    ...DOODLES_DAY.map(f=>A+'Doodle%20marks/'+f+'.png'),...DOODLES_DAY.map(f=>NIGHT+f+'.png'),
+    ...BOTTLES.map(b=>PH+'bottle-'+b+'-cutout.png'),...PHOTOS.map(p=>PH+p),
+    ...['Two%20layer/torn-tag','Two%20layer/torn-strip','Two%20layer/torn-sheet','One%20layer/torn-tag','One%20layer/torn-strip'].map(t=>A+'Torn%20paper/'+t+'.png')];
+  const imgs=Promise.all(urls.map(u=>{const i=new Image();i.src=u;KEEP.push(i);return i.decode().catch(()=>{})}));
+  const fonts=Promise.all(['40px Varesco','40px Cheesay','800 40px "DM Sans"'].map(f=>document.fonts.load(f).catch(()=>{})));
+  await Promise.race([Promise.all([imgs,fonts]),new Promise(r=>setTimeout(r,4000))]);   // never wait more than 4 s
+}
+
+// twinkly night stars
+const stars=document.getElementById('stars');
+for(let i=0;i<70;i++){const s=document.createElement('i');s.style.left=R(0,100)+'%';s.style.top=R(0,100)+'%';s.style.animationDelay=R(0,4)+'s';s.style.animationDuration=R(2.5,6)+'s';if(Math.random()<.2){s.style.width=s.style.height='.6vh'}stars.appendChild(s)}
+
+/* ---------- audio ---------- */
+let ctx, an, src=null, srcName='no audio', demoGain, fbuf, tbuf, prevMag;
+function ensureCtx(){
+  if(ctx) return;
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  an=ctx.createAnalyser(); an.fftSize=2048; an.smoothingTimeConstant=.5;
+  const sink=ctx.createGain(); sink.gain.value=0; an.connect(sink); sink.connect(ctx.destination); // keeps the analyser running, silently
+  fbuf=new Float32Array(an.frequencyBinCount); tbuf=new Float32Array(an.fftSize); prevMag=new Float32Array(an.frequencyBinCount);
+}
+function useStream(stream,name){
+  ensureCtx(); if(src) try{src.disconnect()}catch(e){}
+  src=ctx.createMediaStreamSource(stream); src.connect(an); srcName=name; hideStart();
+}
+async function startTab(){
+  try{
+    const s=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'exclude'});
+    if(!s.getAudioTracks().length){s.getTracks().forEach(t=>t.stop());return say('No sound came through. Pick a Chrome tab and turn on “Also share tab audio”.')}
+    s.getVideoTracks().forEach(t=>t.stop());
+    useStream(new MediaStream(s.getAudioTracks()),'tab audio');
+    s.getAudioTracks()[0].addEventListener('ended',()=>{srcName='tab audio stopped';$('start').classList.remove('hide');say('Sharing stopped. Click to reconnect.')});
+  }catch(e){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia) return say('This browser can’t share tabs. Open this file in Google Chrome.');
+    say(e.name==='NotAllowedError'?'Tab sharing was cancelled or blocked. Click again, pick the “Chrome Tab” section, choose YouTube Music and keep “Also share tab audio” on.':'Couldn’t start tab sharing ('+e.name+': '+e.message+').')}
+}
+/* demo: a synth that alternates chill pads and an upbeat beat */
+let demoSection='upbeat', demoNext=0, demoT=0, demoSwitchAt=0, noiseBuf;
+function startDemo(){
+  ensureCtx(); ctx.resume(); if(src) try{src.disconnect()}catch(e){}
+  demoGain=ctx.createGain(); demoGain.gain.value=0; demoGain.connect(ctx.destination);
+  src=ctx.createGain(); src.connect(an); src.connect(demoGain); srcName='demo';
+  noiseBuf=ctx.createBuffer(1,ctx.sampleRate*.2,ctx.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  demoSection=Q.get('demo')==='chill'?'chill':'upbeat'; demoT=ctx.currentTime+.05; demoSwitchAt=ctx.currentTime+25; hideStart();
+  setInterval(demoTick,100);
+}
+function env(node,t,peak,att,dec){node.gain.setValueAtTime(0,t);node.gain.linearRampToValueAtTime(peak,t+att);node.gain.exponentialRampToValueAtTime(.0001,t+att+dec)}
+function demoTick(){
+  const now=ctx.currentTime;
+  if(now>demoSwitchAt){demoSection=demoSection==='upbeat'?'chill':'upbeat';demoSwitchAt=now+25}
+  while(demoT<now+.3){
+    const t=demoT;
+    if(demoSection==='upbeat'){
+      const step=Math.round((t*124/60)*2)%2; // 8th notes at 124 bpm
+      if(!step){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);env(g,t,1,.002,.3);o.connect(g).connect(src);o.start(t);o.stop(t+.35)}
+      const n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();n.buffer=noiseBuf;f.type='highpass';f.frequency.value=7000;env(g,t,step?.35:.18,.001,.05);n.connect(f).connect(g).connect(src);n.start(t);
+      if(step){for(const hz of [523,659,784]){const o=ctx.createOscillator(),g2=ctx.createGain(),lp=ctx.createBiquadFilter();o.type='sawtooth';o.frequency.value=hz;lp.frequency.value=3000;env(g2,t,.06,.005,.15);o.connect(lp).connect(g2).connect(src);o.start(t);o.stop(t+.2)}}
+      demoT+=60/124/2;
+    }else{
+      const chord=pick([[220,277,330],[196,247,294],[175,220,262]]);
+      for(const hz of chord){const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();o.type='triangle';o.frequency.value=hz;lp.frequency.value=900;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+1.5);g.gain.linearRampToValueAtTime(0,t+4);o.connect(lp).connect(g).connect(src);o.start(t);o.stop(t+4.1)}
+      demoT+=4;
+    }
+  }
+}
+
+/* feature tracking. Each feature is normalised against what this playlist has sounded like
+   over the last few minutes, so "chill" and "upbeat" are relative to the music you actually play. */
+class Norm{constructor(lo,hi,minR){this.lo=lo;this.hi=hi;this.minR=minR}
+  f(v,dt){const k=dt/240; this.hi=Math.max(v,this.hi-(this.hi-this.lo)*k); this.lo=Math.min(v,this.lo+(this.hi-this.lo)*k);
+          return clamp((v-this.lo)/Math.max(this.hi-this.lo,this.minR))}}
+const nLevel=new Norm(-40,-14,8), nFlux=new Norm(.04,.16,.04), nBeat=new Norm(.2,2.2,.8), nCent=new Norm(900,3200,600);
+let fLevel=-60,fFlux=0,fCent=0,bassAvg=0,lastBeat=0,beats=[],quiet=0;
+let mood=.65, energy=0, beatRate=0, threshold=+(Q.get('thr')||.5), lock=Q.get('mode')||null, lastSwitch=-1e9, live=false;
+const HYST=.08, DWELL=+(Q.get('dwell')||18);
+
+function analyse(dt,t){
+  if(!an) return null;
+  an.getFloatTimeDomainData(tbuf); let s=0; for(const v of tbuf)s+=v*v; const rms=Math.sqrt(s/tbuf.length), db=20*Math.log10(rms+1e-9);
+  an.getFloatFrequencyData(fbuf);
+  const hz=ctx.sampleRate/an.fftSize; let bass=0,tot=0,cw=0,flux=0;
+  for(let i=1;i<fbuf.length;i++){const f=i*hz; if(f<30||f>12000)continue; const m=Math.pow(10,fbuf[i]/20);
+    tot+=m; cw+=m*f; if(f<150)bass+=m; const d=m-prevMag[i]; if(d>0)flux+=d; prevMag[i]=m}
+  const silent=db<-55; quiet=silent?quiet+dt:0;
+  if(!silent){
+    const k=Math.min(1,dt/4);
+    fLevel+=(db-fLevel)*k; fFlux+=((flux/(tot+1e-9))-fFlux)*k; fCent+=((cw/(tot+1e-9))-fCent)*k;
+    if(bass>bassAvg*1.45 && t-lastBeat>.28 && bass>tot*.04){lastBeat=t;beats.push(t);onBeat()}
+    bassAvg+=(bass-bassAvg)*Math.min(1,dt*4);
+  }
+  beats=beats.filter(b=>t-b<6); beatRate=beats.length/6;
+  if(quiet>2) return {silent:true};   // between songs: hold the current mood
+  const L=nLevel.f(fLevel,dt),F=nFlux.f(fFlux,dt),B=nBeat.f(beatRate,dt),C=nCent.f(fCent,dt);
+  const raw=.35*F+.30*B+.20*C+.15*L;
+  mood+=(raw-mood)*Math.min(1,dt/6);
+  const inst=clamp((db+50)/40);
+  energy+=((.5*inst+.5*clamp(beatRate/2.2))-energy)*Math.min(1,dt*1.5);
+  live=true;
+  return {silent:false};
+}
+
+function onBeat(){
+  // on the beat: a few pieces swell a little, and in day mode they also get a small nudge in a random direction
+  const day=mode!=='dark';
+  for(const it of items){ if(!it||Math.random()>.3) continue;
+    it.pt=Math.max(it.pt,day?.6:.3);
+    if(day){ const a=R(0,6.283), k=BASE*userSpeed*.6; it.vx+=Math.cos(a)*k; it.vy+=Math.sin(a)*k } }
+}
+
+function setMode(m,t){
+  if(m===mode) return; mode=m; document.body.classList.toggle('dark',m==='dark'); lastSwitch=t;
+}
+function decideMode(t){
+  if(lock){setMode(lock,t);return}
+  if(!live||t-lastSwitch<DWELL) return;
+  if(mode==='dark'&&mood>threshold+HYST) setMode('light',t);
+  else if(mode==='light'&&mood<threshold-HYST) setMode('dark',t);
+}
+
+/* ---------- loop ---------- */
+const BASE=22;   // cruising speed in px per second on a 1920-wide screen at 1× speed
+// speed dial (0.1× to 3×). Remembered between visits on this laptop.
+let userSpeed=clamp(+(Q.get('speed')?Q.get('speed')/16:localStorage.getItem('dfm-speed')||1),.1,3);
+function setSpeed(v){userSpeed=Math.round(clamp(v,.1,3)*100)/100; try{localStorage.setItem('dfm-speed',userSpeed)}catch(e){}
+  const r=document.getElementById('sRange'); if(r){r.value=userSpeed; document.getElementById('sVal').textContent=(+userSpeed.toFixed(2))+'×'}}
+// add or remove pieces to match the amount dial; they fade in/out instead of popping
+function setDensity(n){
+  density=Math.round(clamp(n,6,40)); try{localStorage.setItem('dfm-density',density)}catch(e){}
+  const r=document.getElementById('dRange'); if(r){r.value=density; document.getElementById('dVal').textContent=density}
+  if(!started) return;
+  const active=items.filter(i=>i&&!i.leaving);
+  pendingAdds=Math.max(0,density-active.length-pendingLeft);   // added one at a time in the loop, so there's no stutter
+  if(active.length>density) active.sort(()=>Math.random()-.5).slice(0,active.length-density).forEach(fadeOut);
+}
+function fadeOut(it){ it.leaving=true; it.el.style.transition='opacity 1.6s ease'; it.el.style.opacity=0;
+  setTimeout(()=>{ it.el.remove(); const j=items.indexOf(it); if(j>=0) items[j]=null },1700) }
+function fadeIn(it){ it.el.style.opacity=0; requestAnimationFrame(()=>requestAnimationFrame(()=>{it.el.style.transition='opacity 1.6s ease';it.el.style.opacity=1})) }
+let started=false, pendingAdds=0, pendingLeft=0, lastAdd=0, lastLeft=0;
+function addOne(){ const it=spawn(false); if(!it) return false; fadeIn(it); items.push(it); return true }
+
+// soft bump between two pieces (or a piece and the title card, which never moves)
+function collide(a,b,dt){
+  const bhx=b.static?b.hx:b.w*hk(b)/2, bhy=b.static?b.hy:b.h*hk(b)/2;
+  const dx=b.cx-a.cx, dy=b.cy-a.cy;
+  const px=a.w*hk(a)/2+bhx-Math.abs(dx), py=a.h*hk(a)/2+bhy-Math.abs(dy);
+  if(px<=0||py<=0) return;
+  let nx=0,ny=0,pen; if(px<py){nx=Math.sign(dx)||1;pen=px}else{ny=Math.sign(dy)||1;pen=py}
+  const ia=1/a.m, ib=b.static?0:1/b.m, im=ia+ib;
+  const corr=Math.min(pen,Math.max(1.5,90*dt));      // ease apart, never snap
+  a.cx-=nx*corr*ia/im; a.cy-=ny*corr*ia/im;
+  if(!b.static){ b.cx+=nx*corr*ib/im; b.cy+=ny*corr*ib/im }
+  const avx=a.vx, avy=a.vy, bvx=b.static?0:b.vx, bvy=b.static?0:b.vy;
+  const rv=(bvx-avx)*nx+(bvy-avy)*ny;
+  if(rv>=0) return;                                  // already moving apart
+  const j=-(1+.85)*rv/im;                            // fairly bouncy
+  a.vx-=j*ia*nx; a.vy-=j*ia*ny;
+  const hit=clamp(-rv/45), spin=-rv*.6*(Math.random()<.5?-1:1);
+  a.pt=Math.max(a.pt,hit); a.vr+=spin*(ia/im);
+  if(!b.static){ b.vx+=j*ib*nx; b.vy+=j*ib*ny; b.pt=Math.max(b.pt,hit); b.vr-=spin*(ib/im) }
+}
+function walls(it,W,H){
+  // top and bottom edges bounce (pieces may poke 15% past first); left and right stay open for the flow
+  const hy=it.h*hk(it)/2, oy=it.h*.15;
+  if(it.cy<hy-oy){it.cy=hy-oy; if(it.vy<0){it.vy=-it.vy*.9; it.vr-=it.vx*.3}}
+  if(it.cy>H-hy+oy){it.cy=H-hy+oy; if(it.vy>0){it.vy=-it.vy*.9; it.vr+=it.vx*.3}}
+}
+
+let speed=1, last=performance.now(), worst=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); worst=Math.max(worst,now-last); last=now; const t=now/1000;
+  analyse(dt,t); decideMode(t);
+  const target=!live?1:(mode==='dark'?.75+.3*energy:1+.6*energy);
+  speed+=(target-speed)*Math.min(1,dt/5);          // eases over ~5 s, no surges
+  const W=innerWidth, H=innerHeight, cruise=BASE*userSpeed*speed*(W/1920);
+  const list=items.filter(Boolean), badge=badgeBox();
+  for(const it of list){
+    // each piece wants to go right at its own pace, plus a slowly turning wobble of its own;
+    // after bumps and beat nudges it eases back to that
+    it.wP+=it.wRate*dt;
+    const flow=cruise*it.cruise, wx=Math.cos(it.wP)*flow*it.wA, wy=Math.sin(it.wP)*flow*it.wA;
+    const k=Math.min(1,dt*.5);
+    it.vx+=(flow+wx-it.vx)*k; it.vy+=(wy-it.vy)*k;
+    // a piece pushed far off the left edge gets a firmer push back in
+    if(it.cx<-it.w) it.vx+=flow*dt;
+    it.cx+=it.vx*dt; it.cy+=it.vy*dt;
+    // spin from a bump slowly settles back to the piece's resting tilt
+    it.vr+=(-(it.rot-it.rot0)*.7-it.vr*1.1)*dt; it.rot+=it.vr*dt;
+  }
+  for(let i=0;i<list.length;i++){ for(let j=i+1;j<list.length;j++) collide(list[i],list[j],dt); collide(list[i],badge,dt) }
+  for(const it of list){
+    walls(it,W,H);
+    it.pt*=Math.exp(-dt*2.5); it.pulse+=(it.pt-it.pulse)*Math.min(1,dt*8);
+    draw(it);
+  }
+  // pieces that float off the right edge come back in from the left as a new piece (fits the current mood)
+  for(const it of list){ if(it.cx-it.w/2>W+20){ const j=items.indexOf(it); it.el.remove(); items[j]=null; if(!it.leaving) pendingLeft++ } }
+  if(pendingLeft>0&&t-lastLeft>.1){ const it=spawn(true); if(it){ items.push(it); pendingLeft-- } lastLeft=t }
+  if(pendingAdds>0&&t-lastAdd>.15){ if(addOne()) pendingAdds--; lastAdd=t }
+  if(items.includes(null)) for(let i=items.length-1;i>=0;i--) if(!items[i]) items.splice(i,1);
+  hud(t);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- HUD + controls ---------- */
+const $=id=>document.getElementById(id), hudEl=$('hud'); let hudUntil=0, hudPinned=false;
+function hud(t){
+  const show=hudPinned||hudEl.dataset.hover||t<hudUntil||!$('start').classList.contains('hide'); hudEl.classList.toggle('on',show&&$('start').classList.contains('hide'));
+  if(!show) return;
+  $('hSrc').textContent='● '+srcName; $('hMode').textContent=mode+' · '+(lock?'locked':'auto');
+  $('hBar').style.width=(mood*100).toFixed(1)+'%'; $('hThr').style.left=(threshold*100)+'%';
+  $('hMood').textContent=live?mood.toFixed(2):'–'; $('hEn').textContent=live?energy.toFixed(2):'–'; $('hBpm').textContent=live?Math.round(beatRate*60):'–';
+}
+function poke(){hudUntil=performance.now()/1000+4; document.body.classList.add('cursor'); clearTimeout(poke.t); poke.t=setTimeout(()=>document.body.classList.remove('cursor'),3000)}
+addEventListener('mousemove',poke);
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase(), t=performance.now()/1000;
+  if(k==='l'){lock='light';setMode('light',t)} else if(k==='d'){lock='dark';setMode('dark',t)} else if(k==='a'){lock=null;lastSwitch=-1e9}
+  else if(k==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  else if(k==='-'||k==='_'||k==='arrowdown'){setSpeed(userSpeed-(userSpeed<=.5?.05:.1))}
+  else if(k==='='||k==='+'||k==='arrowup'){setSpeed(userSpeed+(userSpeed<.5?.05:.1))}
+  else if(k==='0'){setSpeed(1)}
+  else if(k===','||k==='<'){setDensity(density-2)} else if(k==='.'||k==='>'){setDensity(density+2)}
+  else if(k==='h'){hudPinned=!hudPinned} else if(k==='['){threshold=clamp(threshold-.03,.1,.9)} else if(k===']'){threshold=clamp(threshold+.03,.1,.9)}
+  else if(k==='m'&&demoGain){demoGain.gain.value=demoGain.gain.value?0:.5}
+  poke();
+});
+function say(m){$('msg').textContent=m}
+setSpeed(userSpeed);
+$('sRange').addEventListener('input',e=>{setSpeed(+e.target.value);poke()});
+$('sDn').onclick=()=>{setSpeed(userSpeed-(userSpeed<=.5?.05:.1));poke()};
+$('sUp').onclick=()=>{setSpeed(userSpeed+(userSpeed<.5?.05:.1));poke()};
+setDensity(density);
+$('dRange').addEventListener('change',e=>{setDensity(+e.target.value);poke()});
+$('dRange').addEventListener('input',e=>{$('dVal').textContent=e.target.value;poke()});
+$('dDn').onclick=()=>{setDensity(density-1);poke()};
+$('dUp').onclick=()=>{setDensity(density+1);poke()};
+hudEl.addEventListener('mouseenter',()=>{hudEl.dataset.hover=1}); hudEl.addEventListener('mouseleave',()=>{delete hudEl.dataset.hover});
+function hideStart(){$('start').classList.add('hide'); poke()}
+$('bTab').onclick=()=>{ensureCtx();ctx.resume();startTab()};
+
+if(Q.has('still')) document.documentElement.style.setProperty('--fade','0s');
+if(Q.has('mode')){setMode(Q.get('mode'),0)}
+if(Q.has('nohud')) $('start').classList.add('hide');
+if(Q.has('hud')){$('start').classList.add('hide');hudPinned=true}
+if(Q.has('demo')) startDemo();
+function overlaps(){let n=0;const l=items.filter(Boolean);for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i],b=l[j];if(a.w*hk(a)/2+b.w*hk(b)/2-Math.abs(a.cx-b.cx)>6&&a.h*hk(a)/2+b.h*hk(b)/2-Math.abs(a.cy-b.cy)>6)n++}return n}
+if(Q.has('debug')) setInterval(()=>{console.log('DBG',JSON.stringify({items:items.filter(Boolean).length,worstMs:Math.round(worst),overlaps:overlaps(),speed:+speed.toFixed(2),t:Math.round(performance.now()/1000),sec:demoSection,mood:+mood.toFixed(2),energy:+energy.toFixed(2),bpm:Math.round(beatRate*60),mode,flux:+fFlux.toFixed(3),cent:Math.round(fCent),db:+fLevel.toFixed(1)}));worst=0},2000);
+preload().then(()=>{ for(let i=0;i<density;i++){ const it=spawn(false); if(it) items.push(it); else pendingAdds++ } started=true; last=performance.now(); requestAnimationFrame(frame) });
+</script>
+</body>
+</html>
