@@ -123,6 +123,20 @@ export class Tracker {
     }
   }
 
+  // whose hand is this? the person with a wrist nearest to it (ties go to the nearer body)
+  ownerOf(pt, vw, vh) {
+    let who = null, bd = Infinity;
+    for (const q of this.people) {
+      if (!q.fresh) continue;
+      for (const i of [15, 16]) {
+        const w = q.lm[i]; if (vis(w) < 0.3) continue;
+        const d = Math.hypot(w.x * vw - pt.x, w.y * vh - pt.y) + 0.1 * Math.hypot(q.cx - pt.x, q.cy - pt.y);
+        if (d < bd) { bd = d; who = q; }
+      }
+    }
+    return who;
+  }
+
   // MediaPipe needs timestamps that only ever go up, across every call
   t(now) { this.ts = Math.max(this.ts + 1, Math.round(now)); return this.ts; }
 
@@ -153,14 +167,21 @@ export class Tracker {
         tile.crops[side] = c;
         t.drawImage(v, c.sx, c.sy, c.s, c.s, side * 256, 0, 256, 256);
       });
-      const r = rec.recognizeForVideo(tile.c, this.t(now)), used = [false, false];
+      const r = rec.recognizeForVideo(tile.c, this.t(now)), best = [null, null];
       (r.landmarks || []).forEach((lm, i) => {
         const side = lm[0].x < 0.5 ? 0 : 1, c = tile.crops[side];
-        if (!c || used[side]) return; used[side] = true;
+        if (!c) return;
         const pts = lm.map(q => ({ x: c.sx + ((q.x * 512 - side * 256) / 256) * c.s, y: c.sy + q.y * c.s }));
-        if (Math.hypot(pts[0].x - c.wx, pts[0].y - c.wy) > c.s * 0.45) return; // a neighbour's hand in the close-up
-        const palmY = (pts[0].y + pts[5].y + pts[9].y + pts[17].y) / 4;
-        dets.push({ slot, side, lm: pts, cat: r.gestures[i] && r.gestures[i][0], raised: palmY < p.cy - sw * 0.3, person: p });
+        const d = Math.hypot(pts[0].x - c.wx, pts[0].y - c.wy);
+        if (d > c.s * 0.3) return;                        // too far from this player's wrist
+        if (this.ownerOf(pts[0], vw, vh) !== p) return;   // it's a neighbour's hand in the close-up
+        if (best[side] && best[side].d <= d) return;      // two hands in one close-up: keep the one on the wrist
+        best[side] = { d, pts, cat: r.gestures[i] && r.gestures[i][0] };
+      });
+      best.forEach((b, side) => {
+        if (!b) return;
+        const pts = b.pts, palmY = (pts[0].y + pts[5].y + pts[9].y + pts[17].y) / 4;
+        dets.push({ slot, side, lm: pts, cat: b.cat, raised: palmY < p.cy - sw * 0.3, person: p });
       });
     }
 
