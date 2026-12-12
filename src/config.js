@@ -21,7 +21,6 @@ export const SCHEMA = [
     { k: 'dwell', label: 'Hover to press a button (ms)', type: 'number', def: 600, min: 300, max: 2000, step: 50 },
     { k: 'dwellDanger', label: 'Hover to press clear or delete (ms)', type: 'number', def: 1500, min: 800, max: 4000, step: 100 },
     { k: 'stable', label: 'Frames a hand shape must hold before it counts', type: 'number', def: 4, min: 2, max: 10, step: 1 },
-    { k: 'thumbSnap', label: 'Thumbs-up takes a photo', type: 'bool', def: true },
     { k: 'thumbHold', label: 'Thumbs-up / snap button hold (ms)', type: 'number', def: 1000, min: 400, max: 3000, step: 100 },
     { k: 'eraser', label: 'Eraser size', type: 'number', def: 70, min: 30, max: 160, step: 5 },
     { k: 'placeHold', label: 'Hold still to stamp a sticker (ms)', type: 'number', def: 800, min: 300, max: 2500, step: 50 },
@@ -67,6 +66,11 @@ function merge(base, saved) {
 }
 
 export const cfg = merge(defaults(), (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })());
+
+// local-config.json (next to index.html, not in git) fills in settings left blank in this browser,
+// e.g. the sharing link, so Chrome, Dia or any browser on this laptop all get it
+const local = await fetch('local-config.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+if (local) for (const s in cfg) if (local[s]) for (const k in cfg[s]) if (k in local[s] && (cfg[s][k] === '' || cfg[s][k] == null)) cfg[s][k] = local[s][k];
 
 const listeners = new Set();
 export const onConfig = fn => listeners.add(fn);

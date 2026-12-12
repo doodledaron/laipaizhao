@@ -128,7 +128,7 @@ function update(dt, now) {
       else if (h.g === 'fist' && !inZone) { if (fresh) drawWith(pl, h, 'erase', h.palm); }
       else endStroke(h);
 
-      if (h.g === 'thumb' && cfg.gestures.thumbSnap) { h.thumbT += dt; if (h.thumbT > cfg.gestures.thumbHold) { h.thumbT = 0; snap(); } } else h.thumbT = 0;
+      if (h.g === 'thumb') { h.thumbT += dt; if (h.thumbT > cfg.gestures.thumbHold) { h.thumbT = 0; snap(); } } else h.thumbT = 0;
     }
   }
   UI.dwellFrameEnd();

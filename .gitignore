@@ -5,3 +5,5 @@ test/
 .DS_Store
 # partner photos and logo for the visuals (goodnosh): not ours to publish
 visuals/assets/partner/
+# this laptop's own settings (sharing link): not for the public repo
+local-config.json

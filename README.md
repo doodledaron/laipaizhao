@@ -24,7 +24,7 @@ Allow the camera the first time. Press `Cmd+Ctrl+F` for full screen.
 
 Controls sit on the screen edges so the middle is only for drawing: **brushes** (top), **stickers** (left),
 **undo** and **clear all** (right; clear needs a 1.5 s hold and can be undone for 6 s), **photo strip** and
-**snap** (bottom). Hover a photo in the strip to see it big with its QR code.
+a **thumbs up 👍** (hold it). Hover a photo in the strip to see it big with its QR code.
 
 **Gallery:** click the **🖼️ gallery** tab (top right), the photo slideshow on the idle screen, or press `G`. Click photos to select them
 (or *select all*), then **share / AirDrop**, **save** or **delete**. Double-click a photo to see it big.
@@ -84,3 +84,13 @@ Add `?test=1` to the URL to expose test hooks on `window.__lpz`.
 MediaPipe Tasks Vision and models (Apache 2.0, Google) · TensorFlow.js (Apache 2.0) ·
 ESRGAN-slim model from UpscalerJS (MIT, Kevin Scott) · qrcode-generator (MIT, Kazuhiko Arase).
 laidoodle name, doodle marks and design © laidoodle.
+
+### Settings for this laptop
+
+Put a `local-config.json` next to `index.html` (it's gitignored) to fill in settings for every browser on the laptop, e.g. the sharing link:
+
+```json
+{ "sharing": { "endpoint": "https://script.google.com/macros/s/…/exec" } }
+```
+
+Anything set in the host panel of a browser still wins over it.

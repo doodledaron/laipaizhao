@@ -95,11 +95,7 @@ canvas.full { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .th .badge { position: absolute; }
 @keyframes drop { from { transform: translateY(-55vh) scale(3) rotate(-10deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; } }
 #allpics { font: 2vh "Cheesay", cursive; background-color: var(--scrap); padding: 1.2vh 1.6vh 1.5vh; white-space: nowrap; }
-#snap { width: 15vh; height: 15vh; border-radius: 50%; background-color: var(--pink); color: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center;
-  box-shadow: 0 0 0 .6vh var(--paper); background-image: conic-gradient(var(--cobalt) calc(var(--p) * 360deg), transparent 0); background-size: 100% 100%; }
-#snap i { font-style: normal; font-size: 5.6vh; line-height: 1; }
-#snap b { font: 2.4vh "Cheesay", cursive; font-weight: 400; }
-body.busy #snap, body.busy #brush-tab, body.busy #sticker-tab { opacity: .35; }
+body.busy #brush-tab, body.busy #sticker-tab { opacity: .35; }
 
 /* modals */
 .modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(31,53,179,.55); z-index: 8; }
