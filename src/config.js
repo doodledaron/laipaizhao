@@ -13,7 +13,7 @@ export const SCHEMA = [
     { k: 'claimHold', label: 'Raise a hand to join (ms)', type: 'number', def: 500, min: 200, max: 3000, step: 100 },
     { k: 'turnHold', label: 'Raise a hand to take over a resting player (ms)', type: 'number', def: 1500, min: 500, max: 5000, step: 100 },
     { k: 'lost', label: 'Player out of view before the slot frees (ms)', type: 'number', def: 2000, min: 500, max: 10000, step: 250 },
-    { k: 'idleAttract', label: 'Nobody playing → attract screen (ms)', type: 'number', def: 3000, min: 1000, max: 30000, step: 500 },
+    { k: 'idleAttract', label: 'Nobody in view → idle screen (ms)', type: 'number', def: 3000, min: 1000, max: 30000, step: 500 },
     { k: 'idleReset', label: 'Nobody in view → clear and start fresh (s)', type: 'number', def: 60, min: 10, max: 600, step: 5 },
     { k: 'minFps', label: 'Stop letting new players in below this fps', type: 'number', def: 22, min: 10, max: 30, step: 1 },
   ] },

@@ -138,7 +138,9 @@ function update(dt, now) {
   if (anyone) state.lastAnyone = now;
   if (tracker.people.length || players.list.length) state.lastSeenPeople = now;
   const idle = now - state.lastAnyone;
-  UI.attract(state.camOn && !state.paused && !players.list.length && now - (state.lastPlayer || 0) > cfg.players.idleAttract && !modal);
+  // the idle screen only comes up once the space in front of the camera is empty, not while people stand around
+  UI.attract(state.camOn && !state.paused && !players.list.length && now - (state.lastPlayer || 0) > cfg.players.idleAttract
+    && now - (state.lastSeenPeople || 0) > cfg.players.idleAttract && !modal);
   if (players.list.length) state.lastPlayer = now;
   if (state.camOn && idle > cfg.players.idleReset * 1000 && (!board.empty || state.strip.length)) freshStart();
 }

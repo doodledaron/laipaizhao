@@ -81,6 +81,9 @@ export class Players {
 
     for (const person of people) {
       if (this.byPerson(person.id)) { person.raiseT = 0; continue; }
+      // a body right where a player stands is that player seen twice, not someone new
+      if (this.list.some(pl => { const q = people.find(x => x.id === pl.personId); return q && Math.hypot(q.cx - person.cx, q.cy - person.cy) < Math.max(q.sw, person.sw) * 0.8; })) { person.raiseT = 0; person.waiting = false; continue; }
+      if (!person.fresh) { person.raiseT = 0; person.waiting = false; continue; }
       const free = this.freeSlot(max);
       const resting = this.list.filter(p => { const q = people.find(x => x.id === p.personId); return q && q.handsDown; })
         .sort((a, b) => a.joinedAt - b.joinedAt)[0];

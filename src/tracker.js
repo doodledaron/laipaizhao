@@ -93,15 +93,27 @@ export class Tracker {
       const ls = lm[11], rs = lm[12];
       if (vis(ls) < 0.5 || vis(rs) < 0.5) continue;
       const sw = Math.hypot((ls.x - rs.x) * vw, (ls.y - rs.y) * vh);
-      seen.push({ lm, sw, cx: (ls.x + rs.x) / 2 * vw, cy: (ls.y + rs.y) / 2 * vh });
+      const b = { lm, sw, cx: (ls.x + rs.x) / 2 * vw, cy: (ls.y + rs.y) / 2 * vh };
+      // the pose model sometimes finds the same body twice: keep one
+      if (seen.some(q => Math.hypot(q.cx - b.cx, q.cy - b.cy) < Math.max(q.sw, b.sw) * 0.6)) continue;
+      seen.push(b);
     }
-    const free = new Set(this.people);
-    for (const b of seen) {
-      let best = null, bd = Infinity;
-      for (const p of free) { const d = Math.hypot(p.cx - b.cx, p.cy - b.cy); if (d < bd && d < Math.max(p.sw, b.sw) * 1.2) { bd = d; best = p; } }
-      if (best) { free.delete(best); Object.assign(best, b, { lastSeen: now }); }
-      else this.people.push(Object.assign(b, { id: this.nextId++, lastSeen: now, raiseT: 0, first: now }));
+    // match bodies to the people we already know, closest pairs first, so ids don't swap or split.
+    // Someone briefly lost (or moving fast) is matched back from further away, players first,
+    // instead of becoming a new person who could take another player slot.
+    const pairs = [];
+    for (const b of seen) for (const p of this.people) {
+      const d = Math.hypot(p.cx - b.cx, p.cy - b.cy), r = Math.max(p.sw, b.sw);
+      const reach = keep(p.id) ? 2.5 : (now - p.lastSeen < 80 ? 1.2 : 1.8);
+      if (d < r * reach) pairs.push({ b, p, d: d / r - (keep(p.id) ? 0.3 : 0) });
     }
+    pairs.sort((x, y) => x.d - y.d);
+    const usedB = new Set(), usedP = new Set();
+    for (const { b, p } of pairs) {
+      if (usedB.has(b) || usedP.has(p)) continue;
+      usedB.add(b); usedP.add(p); Object.assign(p, b, { lastSeen: now });
+    }
+    for (const b of seen) if (!usedB.has(b)) this.people.push(Object.assign(b, { id: this.nextId++, lastSeen: now, raiseT: 0, first: now }));
     this.people = this.people.filter(p => now - p.lastSeen < (keep(p.id) ? keep(p.id) : 600));
     for (const p of this.people) {
       const fresh = now - p.lastSeen < 80, wy = i => (vis(p.lm[i]) > 0.3 ? p.lm[i].y * vh : Infinity);
